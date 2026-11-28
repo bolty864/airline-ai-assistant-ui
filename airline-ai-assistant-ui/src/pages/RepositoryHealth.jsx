@@ -5,7 +5,7 @@ import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
-const STEPS = ['Simulate file deletion', 'Watchdog scan and self-heal', 'Result'];
+const STEPS = ['Remove stored file copy', 'Watchdog restores the file', 'Document remains registered'];
 
 export default function RepositoryHealth() {
   const ws = useWorkspace();
@@ -47,10 +47,15 @@ export default function RepositoryHealth() {
         subtitle="Self-healing regulatory repository"
         actions={
           <Button variant="contained" onClick={run} disabled={running || !target}>
-            {running ? 'Running…' : 'Run self-heal demo'}
+            {running ? 'Running…' : 'Test self-healing'}
           </Button>
         }
       />
+
+      <Alert severity="info" sx={{ mb: 2 }}>
+        This test removes only the stored file copy. The document record and obligations stay in place, and the watchdog
+        is expected to restore the file from its source.
+      </Alert>
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2, mb: 2 }}>

@@ -215,10 +215,14 @@ class RegulatoryMonitoringAgent:
         await self.audit.log("DEMO_BLOB_DELETED", doc_code, {"blob_path": doc.blob_path, "existed": deleted})
         await self.session.commit()
         return {
-            "message": "Simulated deletion complete. File removed from storage.",
+            "message": (
+                "Self-healing demo: the stored file was removed; the document remains registered."
+                if deleted else
+                "Self-healing demo: the stored file was already missing; the document remains registered."
+            ),
             "doc_code": doc_code,
             "deleted_blob": doc.filename,
             "existed": deleted,
-            "note": f"Self-healing watchdog will detect and restore it within "
-                    f"{self.settings.watchdog_interval_seconds} seconds.",
+            "note": f"The watchdog is expected to restore the stored file within "
+                    f"{self.settings.watchdog_interval_seconds} seconds. This does not delete the document or its obligations.",
         }
