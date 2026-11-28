@@ -24,7 +24,7 @@ from repositories import AuditRepository, DocumentRepository
 from schemas import HealAction, IngestRequest, IngestResult, ScanResult
 from services.blob_storage import BlobStorageService
 from services.parser_factory import ParserFactory
-from services.source_fetcher import SourceFetcher
+from services.source_fetcher import FetchedFile, SourceFetcher
 from services.text_utils import sha256_bytes
 from settings import Settings
 
@@ -68,6 +68,9 @@ class RegulatoryMonitoringAgent:
 
     async def ingest(self, req: IngestRequest) -> IngestResult:
         fetched = await self.fetcher.fetch(req.source_url)
+        return await self.ingest_fetched(req, fetched)
+
+    async def ingest_fetched(self, req: IngestRequest, fetched: FetchedFile) -> IngestResult:
         data = fetched.data
         fmt = self.parsers.detect_format(req.filename, data)        # by content first: catches HTML error pages
         filename = self._filename(req.filename, fmt)

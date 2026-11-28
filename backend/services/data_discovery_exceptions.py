@@ -1,0 +1,2 @@
+class DataDiscoveryScanInProgressError(RuntimeError):
+    pass

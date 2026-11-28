@@ -40,6 +40,11 @@ class BlobSource:
     async def read(self, path: str) -> bytes:
         return await asyncio.to_thread(lambda: self.container.download_blob(self.prefix + path).readall())
 
+    async def size(self, path: str) -> int:
+        return await asyncio.to_thread(
+            lambda: self.container.get_blob_client(self.prefix + path).get_blob_properties().size
+        )
+
     def blob_path(self, path: str) -> str:
         return f"{self.container_name}/{self.prefix}{path}"
 

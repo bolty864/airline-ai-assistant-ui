@@ -5,6 +5,11 @@ Agent 2  Obligation Extraction                  /api/obligations/...
 Agent 3  Policy & Control Mapping               /api/mapping/...
 Agent 4  Compliance Gap Assessment              /api/gaps/...
 Agent 5  Regulatory Change Impact & Remediation /api/impact-analysis/..., /api/remediation-tasks/...
+Agent 6  Compliance Officer Review               /api/reviews/...
+Agent 7  Knowledge Base Governance               /api/governance/...
+Agent 8  Compliance Copilot                      /api/copilot/...
+Agent 9  Self-Healing Repository                  /api/self-healing/...
+Agent 10 Personal Data Discovery                   /api/data-discovery/...
 """
 from __future__ import annotations
 
@@ -24,17 +29,29 @@ from agents.obligation_extraction_agent import ExtractionError
 from agents.pipeline import get_pipeline
 from agents.policy_mapping.api import router as mapping_router
 from agents.regulatory_monitoring_agent import DocumentNotRegisteredError
+from agents.review_errors import register_review_exception_handlers
 from agents.watchdog import watchdog_loop
+from agents.knowledge_governance_agent import knowledge_governance_loop
+from services.repository_health_service import repository_self_healing_loop
+from api.copilot_routes import router as copilot_router
+from api.governance_routes import router as governance_router
+from api.self_healing_routes import router as self_healing_router
+from api.data_discovery_routes import router as data_discovery_router
 from api.gap_routes import router as gap_router
 from api.impact_routes import router as impact_router
 from api.monitoring_routes import router as monitoring_router
 from api.obligation_routes import router as obligation_router
+from api.review_routes import router as review_router
 from database import dispose_engine
 from logging_config import setup_logging
 from services.blob_storage import BlobNotFoundError
 from services.document_types import DocumentParseError
 from services.openai_client import OpenAIConfigError
 from services.source_fetcher import SourceFetchError, SourceNotAllowedError
+from services.governance_exceptions import GovernanceError
+from services.copilot_exceptions import CopilotError
+from services.self_healing_exceptions import SelfHealingError
+from services.data_discovery_exceptions import DataDiscoveryScanInProgressError
 from settings import get_settings
 
 settings = get_settings()
@@ -53,6 +70,9 @@ async def lifespan(app: FastAPI):
     if settings.agent3_worker_enabled:
         # Safety net: maps any PENDING obligation that the direct hand-off missed
         tasks.append(asyncio.create_task(providers.agent3_service().worker(settings.agent3_poll_seconds)))
+    tasks.append(asyncio.create_task(knowledge_governance_loop()))
+    if settings.self_healing_repository_enabled:
+        tasks.append(asyncio.create_task(repository_self_healing_loop()))
     log.info("Backend started", extra={"watchdog": settings.watchdog_enabled,
                                        "agent3_worker": settings.agent3_worker_enabled})
     yield
@@ -79,6 +99,35 @@ app.include_router(obligation_router)
 app.include_router(mapping_router)
 app.include_router(gap_router)
 app.include_router(impact_router)
+app.include_router(review_router)
+register_review_exception_handlers(app)
+app.include_router(governance_router)
+app.include_router(copilot_router)
+app.include_router(self_healing_router)
+app.include_router(data_discovery_router)
+
+
+@app.exception_handler(GovernanceError)
+async def _governance_error(_: Request, exc: GovernanceError):
+    log.warning("governance request rejected", extra={"error": exc.code, "detail": str(exc)})
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.code, "detail": str(exc)})
+
+
+@app.exception_handler(CopilotError)
+async def _copilot_error(_: Request, exc: CopilotError):
+    log.warning("copilot request failed", extra={"error": exc.code, "detail": str(exc)})
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.code, "detail": str(exc)})
+
+
+@app.exception_handler(SelfHealingError)
+async def _self_healing_error(_: Request, exc: SelfHealingError):
+    log.warning("self-healing request failed", extra={"error": exc.code, "detail": str(exc)})
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.code, "detail": str(exc)})
+
+
+@app.exception_handler(DataDiscoveryScanInProgressError)
+async def _data_discovery_scan_in_progress(_: Request, exc: DataDiscoveryScanInProgressError):
+    return JSONResponse(status_code=409, content={"error": "scan_in_progress", "detail": str(exc)})
 
 
 def _error(status: int, code: str, exc: Exception) -> JSONResponse:

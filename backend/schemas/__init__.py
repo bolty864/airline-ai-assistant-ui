@@ -6,6 +6,10 @@ from schemas.monitoring_schemas import (AuditLogList, AuditLogOut, CrawlResponse
                                         DocumentObligations, DocumentOut, HealAction, HealthResponse, IngestRequest,
                                         IngestResponse, IngestResult, ScanResult, SimulateDeleteRequest)
 from schemas.obligation_schemas import ExtractionAccepted, ExtractionSummary, FailedClause, ObligationOut, UsageOut
+from schemas.data_discovery_schemas import (
+    DataDiscoveryDashboardOut, DataDiscoveryFindingOut, DataDiscoveryReportOut, DataDiscoveryScanOut,
+    DataDiscoveryScanRequest,
+)
 
 __all__ = [
     "AuditLogList", "AuditLogOut", "ChangeImpactOut", "ImpactAccepted", "ImpactAnalysisSummary", "ImpactReport",
@@ -14,4 +18,6 @@ __all__ = [
     "GapAnalysisAccepted", "GapAnalysisSummary", "GapAssessmentOut", "GapReport", "GapStats", "GapUsageOut",
     "HealAction", "HealthResponse", "IngestRequest", "IngestResponse", "IngestResult", "ObligationOut",
     "ScanResult", "SimulateDeleteRequest", "UsageOut",
+    "DataDiscoveryDashboardOut", "DataDiscoveryFindingOut", "DataDiscoveryReportOut",
+    "DataDiscoveryScanOut", "DataDiscoveryScanRequest",
 ]

@@ -47,10 +47,10 @@ class BlobStorageService:
 
     # ------------------------------------------------------------------ public API
 
-    async def download(self, blob_path: str) -> bytes:
+    async def download(self, blob_path: str, max_bytes: int | None = None) -> bytes:
         if self.is_local:
-            return await asyncio.to_thread(self._local_read, blob_path)
-        return await asyncio.to_thread(self._blob_read, blob_path)
+            return await asyncio.to_thread(self._local_read, blob_path, max_bytes)
+        return await asyncio.to_thread(self._blob_read, blob_path, max_bytes)
 
     async def upload(self, blob_path: str, data: bytes, sha256: str, content_type: str | None = None) -> None:
         if self.is_local:
@@ -82,11 +82,15 @@ class BlobStorageService:
             raise BlobNotFoundError(f"Path escapes LOCAL_STORAGE_ROOT: {blob_path}")
         return path
 
-    def _local_read(self, blob_path: str) -> bytes:
+    def _local_read(self, blob_path: str, max_bytes: int | None = None) -> bytes:
         path = self._local_path(blob_path)
         if not path.is_file():
             raise BlobNotFoundError(f"File not found: {path}")
-        return path.read_bytes()
+        with path.open("rb") as file:
+            data = file.read(max_bytes + 1 if max_bytes is not None else -1)
+        if max_bytes is not None and len(data) > max_bytes:
+            raise ValueError("Blob exceeds the configured download size limit")
+        return data
 
     def _local_write(self, blob_path: str, data: bytes) -> None:
         path = self._local_path(blob_path)
@@ -152,11 +156,14 @@ class BlobStorageService:
             pass
         self._containers_ready.add(container)
 
-    def _blob_read(self, blob_path: str) -> bytes:
+    def _blob_read(self, blob_path: str, max_bytes: int | None = None) -> bytes:
         from azure.core.exceptions import ResourceNotFoundError
 
         try:
-            return self._blob_client(blob_path).download_blob(max_concurrency=4).readall()
+            client = self._blob_client(blob_path)
+            if max_bytes is not None and client.get_blob_properties().size > max_bytes:
+                raise ValueError("Blob exceeds the configured download size limit")
+            return client.download_blob(max_concurrency=4).readall()
         except ResourceNotFoundError as exc:
             raise BlobNotFoundError(f"Blob not found: {blob_path}") from exc
 

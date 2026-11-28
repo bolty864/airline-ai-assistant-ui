@@ -1,0 +1,7776 @@
+{
+  "title": "AeroComply AI",
+  "version": "1.0.0",
+  "openapi_version": "3.1.0",
+  "base_url": "http://localhost:8000",
+  "swagger_ui": "http://localhost:8000/docs",
+  "endpoints": [
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/health",
+      "method": "GET",
+      "summary": "Health Check",
+      "operation_id": "health_check_api_health_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/documents",
+      "method": "GET",
+      "summary": "List Documents",
+      "operation_id": "list_documents_api_documents_get",
+      "parameters": [
+        {
+          "name": "regulator",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regulator"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentList"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/documents/{doc_code}/obligations",
+      "method": "GET",
+      "summary": "Get Document Obligations",
+      "operation_id": "get_document_obligations_api_documents__doc_code__obligations_get",
+      "parameters": [
+        {
+          "name": "doc_code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Doc Code"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentObligations"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/audit-logs",
+      "method": "GET",
+      "summary": "Get Audit Logs",
+      "operation_id": "get_audit_logs_api_audit_logs_get",
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 20,
+            "title": "Limit"
+          }
+        },
+        {
+          "name": "doc_code",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Code"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditLogList"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/ingest",
+      "method": "POST",
+      "summary": "Ingest Document",
+      "operation_id": "ingest_document_api_ingest_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/IngestRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/crawl/trigger",
+      "method": "POST",
+      "summary": "Trigger Crawl",
+      "operation_id": "trigger_crawl_api_crawl_trigger_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CrawlTriggerRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrawlResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/watchdog/scan",
+      "method": "POST",
+      "summary": "Force Watchdog Scan",
+      "operation_id": "force_watchdog_scan_api_watchdog_scan_post",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanResult"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/demo/simulate-delete",
+      "method": "POST",
+      "summary": "Simulate Blob Deletion",
+      "operation_id": "simulate_blob_deletion_api_demo_simulate_delete_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SimulateDeleteRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 2 - Obligation Extraction",
+      "path": "/api/obligations/extract/{document_id}",
+      "method": "POST",
+      "summary": "Extract Obligations",
+      "operation_id": "extract_obligations_api_obligations_extract__document_id__post",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "force",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Re-extract even if the file is unchanged since the last run",
+            "default": false,
+            "title": "Force"
+          },
+          "description": "Re-extract even if the file is unchanged since the last run"
+        },
+        {
+          "name": "run_in_background",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Return 202 immediately (large documents)",
+            "default": false,
+            "title": "Run In Background"
+          },
+          "description": "Return 202 immediately (large documents)"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ExtractionSummary"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExtractionAccepted"
+                  }
+                ],
+                "title": "Response Extract Obligations Api Obligations Extract  Document Id  Post"
+              }
+            }
+          }
+        },
+        "202": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionAccepted"
+              }
+            }
+          },
+          "description": "Accepted"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        },
+        "502": {
+          "description": "Bad Gateway"
+        }
+      }
+    },
+    {
+      "group": "Agent 2 - Obligation Extraction",
+      "path": "/api/obligations/document/{document_id}",
+      "method": "GET",
+      "summary": "List Obligations",
+      "operation_id": "list_obligations_api_obligations_document__document_id__get",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ObligationOut"
+                },
+                "title": "Response List Obligations Api Obligations Document  Document Id  Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/ingest",
+      "method": "POST",
+      "summary": "Ingest Enterprise Repository",
+      "operation_id": "ingest_enterprise_repository_api_mapping_ingest_post",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/map/pending",
+      "method": "POST",
+      "summary": "Map Pending",
+      "operation_id": "map_pending_api_mapping_map_pending_post",
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/map/document/{doc_code}",
+      "method": "POST",
+      "summary": "Map Document",
+      "operation_id": "map_document_api_mapping_map_document__doc_code__post",
+      "parameters": [
+        {
+          "name": "doc_code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Doc Code"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/map/obligations",
+      "method": "POST",
+      "summary": "Map Obligations",
+      "operation_id": "map_obligations_api_mapping_map_obligations_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ObligationIds"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/impact/{doc_code}",
+      "method": "GET",
+      "summary": "Impact",
+      "operation_id": "impact_api_mapping_impact__doc_code__get",
+      "parameters": [
+        {
+          "name": "doc_code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Doc Code"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 3 - Policy & Control Mapping",
+      "path": "/api/mapping/mappings/{mapping_id}",
+      "method": "PATCH",
+      "summary": "Review Mapping",
+      "operation_id": "review_mapping_api_mapping_mappings__mapping_id__patch",
+      "parameters": [
+        {
+          "name": "mapping_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Mapping Id"
+          }
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ReviewUpdate"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 4 - Gap Assessment",
+      "path": "/api/gaps/analyze/{document_id}",
+      "method": "POST",
+      "summary": "Analyze Gaps",
+      "operation_id": "analyze_gaps_api_gaps_analyze__document_id__post",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "force",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Re-assess even if nothing changed since the last run",
+            "default": false,
+            "title": "Force"
+          },
+          "description": "Re-assess even if nothing changed since the last run"
+        },
+        {
+          "name": "run_in_background",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Return 202 immediately (large documents)",
+            "default": false,
+            "title": "Run In Background"
+          },
+          "description": "Return 202 immediately (large documents)"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GapAnalysisSummary"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GapAnalysisAccepted"
+                  }
+                ],
+                "title": "Response Analyze Gaps Api Gaps Analyze  Document Id  Post"
+              }
+            }
+          }
+        },
+        "202": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapAnalysisAccepted"
+              }
+            }
+          },
+          "description": "Accepted"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "502": {
+          "description": "Bad Gateway"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 4 - Gap Assessment",
+      "path": "/api/gaps/{document_id}",
+      "method": "GET",
+      "summary": "Get Gaps",
+      "operation_id": "get_gaps_api_gaps__document_id__get",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "risk_rating",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(CRITICAL|HIGH|MEDIUM|LOW)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filter by rating",
+            "title": "Risk Rating"
+          },
+          "description": "Filter by rating"
+        },
+        {
+          "name": "gap_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filter by gap type, e.g. 'Missing Control'",
+            "title": "Gap Type"
+          },
+          "description": "Filter by gap type, e.g. 'Missing Control'"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapReport"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 5 - Impact Analysis",
+      "path": "/api/impact-analysis/{document_id}",
+      "method": "POST",
+      "summary": "Analyze Impact",
+      "operation_id": "analyze_impact_api_impact_analysis__document_id__post",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "force",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Re-analyse every change even if nothing changed since the last run",
+            "default": false,
+            "title": "Force"
+          },
+          "description": "Re-analyse every change even if nothing changed since the last run"
+        },
+        {
+          "name": "run_in_background",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Return 202 immediately (large documents)",
+            "default": false,
+            "title": "Run In Background"
+          },
+          "description": "Return 202 immediately (large documents)"
+        },
+        {
+          "name": "compare_to_document_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Compare against another document's current obligations instead of this document's previous version",
+            "title": "Compare To Document Id"
+          },
+          "description": "Compare against another document's current obligations instead of this document's previous version"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ImpactAnalysisSummary"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ImpactAccepted"
+                  }
+                ],
+                "title": "Response Analyze Impact Api Impact Analysis  Document Id  Post"
+              }
+            }
+          }
+        },
+        "202": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpactAccepted"
+              }
+            }
+          },
+          "description": "Accepted"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        },
+        "502": {
+          "description": "Bad Gateway"
+        }
+      }
+    },
+    {
+      "group": "Agent 5 - Impact Analysis",
+      "path": "/api/impact-analysis/{document_id}",
+      "method": "GET",
+      "summary": "Get Impact Analysis",
+      "operation_id": "get_impact_analysis_api_impact_analysis__document_id__get",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "risk_rating",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(CRITICAL|HIGH|MEDIUM|LOW)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filter by rating",
+            "title": "Risk Rating"
+          },
+          "description": "Filter by rating"
+        },
+        {
+          "name": "change_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(NEW_OBLIGATION|MODIFIED_OBLIGATION|REMOVED_OBLIGATION|SEVERITY_CHANGE|RETENTION_CHANGE|REPORTING_CHANGE|SECURITY_REQUIREMENT_CHANGE)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filter by change type",
+            "title": "Change Type"
+          },
+          "description": "Filter by change type"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpactReport"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 5 - Impact Analysis",
+      "path": "/api/remediation-tasks/{document_id}",
+      "method": "GET",
+      "summary": "Get Remediation Tasks",
+      "operation_id": "get_remediation_tasks_api_remediation_tasks__document_id__get",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(OPEN|IN_PROGRESS|DONE|CANCELLED)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        {
+          "name": "priority",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(CRITICAL|HIGH|MEDIUM|LOW)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          }
+        },
+        {
+          "name": "owner_team",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact team name, case-insensitive",
+            "title": "Owner Team"
+          },
+          "description": "Exact team name, case-insensitive"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskReport"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/create",
+      "method": "POST",
+      "summary": "Create Review",
+      "operation_id": "create_review_api_reviews_create_post",
+      "parameters": [
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ReviewCreateRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/create-bulk",
+      "method": "POST",
+      "summary": "Create Reviews For Document",
+      "operation_id": "create_reviews_for_document_api_reviews_create_bulk_post",
+      "parameters": [
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BulkCreateRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCreateOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/pending",
+      "method": "GET",
+      "summary": "Pending Reviews",
+      "operation_id": "pending_reviews_api_reviews_pending_get",
+      "parameters": [
+        {
+          "name": "reviewer",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only reviews assigned to this reviewer",
+            "title": "Reviewer"
+          },
+          "description": "Only reviews assigned to this reviewer"
+        },
+        {
+          "name": "entity_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        },
+        {
+          "name": "priority",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          }
+        },
+        {
+          "name": "document_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "overdue_only",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false,
+            "title": "Overdue Only"
+          }
+        },
+        {
+          "name": "include_rework",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Also list reviews waiting for the submitter's rework",
+            "default": false,
+            "title": "Include Rework"
+          },
+          "description": "Also list reviews waiting for the submitter's rework"
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 50,
+            "title": "Limit"
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "title": "Offset"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewList"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/stats",
+      "method": "GET",
+      "summary": "Review Stats",
+      "operation_id": "review_stats_api_reviews_stats_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewStatsOut"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews",
+      "method": "GET",
+      "summary": "List Reviews",
+      "operation_id": "list_reviews_api_reviews_get",
+      "parameters": [
+        {
+          "name": "review_status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Status"
+          }
+        },
+        {
+          "name": "reviewer",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          }
+        },
+        {
+          "name": "entity_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        },
+        {
+          "name": "priority",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          }
+        },
+        {
+          "name": "document_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 50,
+            "title": "Limit"
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "title": "Offset"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewList"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/sla-check",
+      "method": "POST",
+      "summary": "Run Sla Check",
+      "operation_id": "run_sla_check_api_reviews_sla_check_post",
+      "parameters": [
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlaSweepOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/start/{review_id}",
+      "method": "POST",
+      "summary": "Start Review",
+      "operation_id": "start_review_api_reviews_start__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/approve/{review_id}",
+      "method": "POST",
+      "summary": "Approve Review",
+      "operation_id": "approve_review_api_reviews_approve__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ApproveRequest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Body"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/reject/{review_id}",
+      "method": "POST",
+      "summary": "Reject Review",
+      "operation_id": "reject_review_api_reviews_reject__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RejectRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/request-changes/{review_id}",
+      "method": "POST",
+      "summary": "Request Changes",
+      "operation_id": "request_changes_api_reviews_request_changes__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RequestChangesRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/resubmit/{review_id}",
+      "method": "POST",
+      "summary": "Resubmit Review",
+      "operation_id": "resubmit_review_api_reviews_resubmit__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ResubmitRequest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Body"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/publish/{review_id}",
+      "method": "POST",
+      "summary": "Publish Review",
+      "operation_id": "publish_review_api_reviews_publish__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/assign/{review_id}",
+      "method": "POST",
+      "summary": "Assign Review",
+      "operation_id": "assign_review_api_reviews_assign__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AssignRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/escalate/{review_id}",
+      "method": "POST",
+      "summary": "Escalate Review",
+      "operation_id": "escalate_review_api_reviews_escalate__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/EscalateRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/comment/{review_id}",
+      "method": "POST",
+      "summary": "Add Comment",
+      "operation_id": "add_comment_api_reviews_comment__review_id__post",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        },
+        {
+          "name": "X-Actor",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the caller",
+            "title": "X-Actor"
+          },
+          "description": "User id of the caller"
+        },
+        {
+          "name": "X-Actor-Role",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER",
+            "title": "X-Actor-Role"
+          },
+          "description": "SYSTEM, ANALYST, COMPLIANCE_OFFICER, SENIOR_COMPLIANCE_OFFICER, CHIEF_COMPLIANCE_OFFICER"
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommentCreateRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOut"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden"
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "409": {
+          "description": "Conflict"
+        },
+        "422": {
+          "description": "Unprocessable Entity"
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/{review_id}",
+      "method": "GET",
+      "summary": "Get Review",
+      "operation_id": "get_review_api_reviews__review_id__get",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDetailOut"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/{review_id}/audit",
+      "method": "GET",
+      "summary": "Get Audit Trail",
+      "operation_id": "get_audit_trail_api_reviews__review_id__audit_get",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AuditEntryOut"
+                },
+                "title": "Response Get Audit Trail Api Reviews  Review Id  Audit Get"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Human Review",
+      "path": "/api/reviews/{review_id}/audit/verify",
+      "method": "GET",
+      "summary": "Verify Audit Trail",
+      "operation_id": "verify_audit_trail_api_reviews__review_id__audit_verify_get",
+      "parameters": [
+        {
+          "name": "review_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Review Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditVerifyOut"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/version",
+      "method": "POST",
+      "summary": "Create Governance Version",
+      "operation_id": "create_governance_version_api_governance_version_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VersionCreateRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceVersionOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/publish",
+      "method": "POST",
+      "summary": "Publish Governance Version",
+      "operation_id": "publish_governance_version_api_governance_publish_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PublishRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceVersionOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/archive",
+      "method": "POST",
+      "summary": "Archive Governance Version",
+      "operation_id": "archive_governance_version_api_governance_archive_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ArchiveRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Response Archive Governance Version Api Governance Archive Post"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/rollback",
+      "method": "POST",
+      "summary": "Rollback Governance Version",
+      "operation_id": "rollback_governance_version_api_governance_rollback_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RollbackRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceVersionOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/history/{entityId}",
+      "method": "GET",
+      "summary": "Governance History",
+      "operation_id": "governance_history_api_governance_history__entityId__get",
+      "parameters": [
+        {
+          "name": "entityId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Entityid"
+          }
+        },
+        {
+          "name": "entity_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PublicationHistoryOut"
+                },
+                "title": "Response Governance History Api Governance History  Entityid  Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/search",
+      "method": "GET",
+      "summary": "Governance Search",
+      "operation_id": "governance_search_api_governance_search_get",
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Q"
+          }
+        },
+        {
+          "name": "entity_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1,
+            "default": 20,
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GovernanceSearchOut"
+                },
+                "title": "Response Governance Search Api Governance Search Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Governance",
+      "path": "/api/governance/version/{entityId}",
+      "method": "GET",
+      "summary": "Governance Versions",
+      "operation_id": "governance_versions_api_governance_version__entityId__get",
+      "parameters": [
+        {
+          "name": "entityId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Entityid"
+          }
+        },
+        {
+          "name": "entity_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GovernanceVersionOut"
+                },
+                "title": "Response Governance Versions Api Governance Version  Entityid  Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 8 - Compliance Copilot",
+      "path": "/api/copilot/chat",
+      "method": "POST",
+      "summary": "Chat",
+      "operation_id": "chat_api_copilot_chat_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CopilotChatRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotChatResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 8 - Compliance Copilot",
+      "path": "/api/copilot/search",
+      "method": "POST",
+      "summary": "Search",
+      "operation_id": "search_api_copilot_search_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CopilotSearchRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotSearchResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 9 - Repository Self-Healing",
+      "path": "/api/self-healing/scan",
+      "method": "POST",
+      "summary": "Scan Repository",
+      "operation_id": "scan_repository_api_self_healing_scan_post",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryScanOut"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 9 - Repository Self-Healing",
+      "path": "/api/self-healing/status",
+      "method": "GET",
+      "summary": "Repository Status",
+      "operation_id": "repository_status_api_self_healing_status_get",
+      "parameters": [
+        {
+          "name": "resource_type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Type"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 1000,
+            "minimum": 1,
+            "default": 200,
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryStatusOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 9 - Repository Self-Healing",
+      "path": "/api/self-healing/recovery-history",
+      "method": "GET",
+      "summary": "Recovery History",
+      "operation_id": "recovery_history_api_self_healing_recovery_history_get",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 1000,
+            "minimum": 1,
+            "default": 100,
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RecoveryActionOut"
+                },
+                "title": "Response Recovery History Api Self Healing Recovery History Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 9 - Repository Self-Healing",
+      "path": "/api/self-healing/restore/{document_id}",
+      "method": "POST",
+      "summary": "Restore Document",
+      "operation_id": "restore_document_api_self_healing_restore__document_id__post",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreResultOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 10 - Personal Data Discovery",
+      "path": "/api/data-discovery/scan",
+      "method": "POST",
+      "summary": "Scan Sources",
+      "operation_id": "scan_sources_api_data_discovery_scan_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DataDiscoveryScanRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataDiscoveryScanOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 10 - Personal Data Discovery",
+      "path": "/api/data-discovery/reports",
+      "method": "GET",
+      "summary": "Reports",
+      "operation_id": "reports_api_data_discovery_reports_get",
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 500,
+            "minimum": 1,
+            "default": 100,
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DataDiscoveryReportOut"
+                },
+                "title": "Response Reports Api Data Discovery Reports Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 10 - Personal Data Discovery",
+      "path": "/api/data-discovery/findings",
+      "method": "GET",
+      "summary": "Findings",
+      "operation_id": "findings_api_data_discovery_findings_get",
+      "parameters": [
+        {
+          "name": "scan_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          }
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        {
+          "name": "classification",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Personal Data",
+                  "Sensitive Personal Data",
+                  "Regulatory Data"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          }
+        },
+        {
+          "name": "risk",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "enum": [
+                  "LOW",
+                  "MEDIUM",
+                  "HIGH",
+                  "CRITICAL"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 1000,
+            "minimum": 1,
+            "default": 200,
+            "title": "Limit"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DataDiscoveryFindingOut"
+                },
+                "title": "Response Findings Api Data Discovery Findings Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 10 - Personal Data Discovery",
+      "path": "/api/data-discovery/dashboard",
+      "method": "GET",
+      "summary": "Dashboard",
+      "operation_id": "dashboard_api_data_discovery_dashboard_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataDiscoveryDashboardOut"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Platform",
+      "path": "/health",
+      "method": "GET",
+      "summary": "Health",
+      "operation_id": "health_health_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "schemas": {
+    "ApproveRequest": {
+      "properties": {
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks",
+          "examples": [
+            "Verified against DGCA CAR section 4.2"
+          ]
+        },
+        "publish": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Publish",
+          "description": "Override REVIEW_AUTO_PUBLISH_ON_APPROVAL for this approval"
+        }
+      },
+      "type": "object",
+      "title": "ApproveRequest"
+    },
+    "ArchiveRequest": {
+      "properties": {
+        "version_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Version Id"
+        },
+        "archive_reason": {
+          "type": "string",
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Archive Reason"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Archived By"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version_id",
+        "archive_reason",
+        "archived_by"
+      ],
+      "title": "ArchiveRequest"
+    },
+    "AssignRequest": {
+      "properties": {
+        "reviewer": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Reviewer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "reviewer"
+      ],
+      "title": "AssignRequest"
+    },
+    "AuditEntryOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "review_request_id": {
+          "type": "integer",
+          "title": "Review Request Id"
+        },
+        "action": {
+          "type": "string",
+          "title": "Action"
+        },
+        "performed_by": {
+          "type": "string",
+          "title": "Performed By"
+        },
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks"
+        },
+        "from_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From Status"
+        },
+        "to_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "To Status"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details",
+          "default": {}
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "entry_hash": {
+          "type": "string",
+          "title": "Entry Hash"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "review_request_id",
+        "action",
+        "performed_by",
+        "created_at",
+        "entry_hash"
+      ],
+      "title": "AuditEntryOut"
+    },
+    "AuditLogList": {
+      "properties": {
+        "logs": {
+          "items": {
+            "$ref": "#/components/schemas/AuditLogOut"
+          },
+          "type": "array",
+          "title": "Logs"
+        }
+      },
+      "type": "object",
+      "required": [
+        "logs"
+      ],
+      "title": "AuditLogList"
+    },
+    "AuditLogOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "event_type": {
+          "type": "string",
+          "title": "Event Type"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Details"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "event_type",
+        "doc_code",
+        "details",
+        "created_at"
+      ],
+      "title": "AuditLogOut"
+    },
+    "AuditVerifyOut": {
+      "properties": {
+        "review_id": {
+          "type": "integer",
+          "title": "Review Id"
+        },
+        "chain_valid": {
+          "type": "boolean",
+          "title": "Chain Valid"
+        },
+        "entries_checked": {
+          "type": "integer",
+          "title": "Entries Checked"
+        },
+        "first_broken_entry_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Broken Entry Id"
+        }
+      },
+      "type": "object",
+      "required": [
+        "review_id",
+        "chain_valid",
+        "entries_checked"
+      ],
+      "title": "AuditVerifyOut"
+    },
+    "BulkCreateOut": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "created_count": {
+          "type": "integer",
+          "title": "Created Count"
+        },
+        "skipped_count": {
+          "type": "integer",
+          "title": "Skipped Count"
+        },
+        "created": {
+          "items": {
+            "$ref": "#/components/schemas/ReviewOut"
+          },
+          "type": "array",
+          "title": "Created"
+        },
+        "skipped": {
+          "items": {
+            "$ref": "#/components/schemas/BulkCreateSkipped"
+          },
+          "type": "array",
+          "title": "Skipped"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "created_count",
+        "skipped_count",
+        "created",
+        "skipped"
+      ],
+      "title": "BulkCreateOut"
+    },
+    "BulkCreateRequest": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Document Id"
+        },
+        "entity_types": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EntityType"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Entity Types",
+          "description": "Omit for all five types"
+        },
+        "submitted_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Submitted By"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id"
+      ],
+      "title": "BulkCreateRequest"
+    },
+    "BulkCreateSkipped": {
+      "properties": {
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        }
+      },
+      "type": "object",
+      "required": [
+        "entity_type",
+        "entity_id",
+        "reason"
+      ],
+      "title": "BulkCreateSkipped"
+    },
+    "ChangeImpactOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "change_type": {
+          "type": "string",
+          "title": "Change Type",
+          "description": "NEW_OBLIGATION | MODIFIED_OBLIGATION | REMOVED_OBLIGATION | SEVERITY_CHANGE | RETENTION_CHANGE | REPORTING_CHANGE | SECURITY_REQUIREMENT_CHANGE"
+        },
+        "old_clause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Old Clause"
+        },
+        "new_clause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "New Clause"
+        },
+        "affected_control": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affected Control",
+          "description": "Primary control; all of them are in affected_controls"
+        },
+        "affected_system": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affected System",
+          "description": "Most critical system; all of them are in affected_systems"
+        },
+        "affected_team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affected Team"
+        },
+        "risk_rating": {
+          "type": "string",
+          "title": "Risk Rating",
+          "description": "CRITICAL | HIGH | MEDIUM | LOW"
+        },
+        "remediation_action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remediation Action",
+          "description": "First remediation task; the full plan is in `tasks`"
+        },
+        "confidence_score": {
+          "type": "number",
+          "title": "Confidence Score",
+          "description": "0-1"
+        },
+        "clause_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clause Ref"
+        },
+        "risk_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Risk Score",
+          "description": "0-100; orders changes inside a rating"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "additional_changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Additional Changes",
+          "default": []
+        },
+        "affected_controls": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "title": "Affected Controls",
+          "default": []
+        },
+        "affected_systems": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "title": "Affected Systems",
+          "default": []
+        },
+        "affected_teams": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Affected Teams",
+          "default": []
+        },
+        "needs_review": {
+          "type": "boolean",
+          "title": "Needs Review",
+          "default": false
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/components/schemas/RemediationTaskOut"
+          },
+          "type": "array",
+          "title": "Tasks",
+          "default": []
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details",
+          "default": {}
+        },
+        "assessed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assessed At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "document_id",
+        "change_type",
+        "risk_rating",
+        "confidence_score"
+      ],
+      "title": "ChangeImpactOut",
+      "description": "The Agent 5 contract (change_type ... confidence_score) plus what the UI and reports need."
+    },
+    "CommentCreateRequest": {
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text"
+        },
+        "comment_type": {
+          "$ref": "#/components/schemas/CommentType",
+          "default": "GENERAL"
+        }
+      },
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "title": "CommentCreateRequest"
+    },
+    "CommentOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "review_request_id": {
+          "type": "integer",
+          "title": "Review Request Id"
+        },
+        "reviewer": {
+          "type": "string",
+          "title": "Reviewer"
+        },
+        "comment_text": {
+          "type": "string",
+          "title": "Comment Text"
+        },
+        "comment_type": {
+          "type": "string",
+          "title": "Comment Type"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "review_request_id",
+        "reviewer",
+        "comment_text",
+        "comment_type",
+        "created_at"
+      ],
+      "title": "CommentOut"
+    },
+    "CommentType": {
+      "type": "string",
+      "enum": [
+        "GENERAL",
+        "QUESTION",
+        "CHANGE_REQUEST",
+        "REJECTION_REASON",
+        "APPROVAL_NOTE",
+        "ESCALATION",
+        "SYSTEM"
+      ],
+      "title": "CommentType"
+    },
+    "CopilotChatRequest": {
+      "properties": {
+        "question": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Question"
+        }
+      },
+      "type": "object",
+      "required": [
+        "question"
+      ],
+      "title": "CopilotChatRequest"
+    },
+    "CopilotChatResponse": {
+      "properties": {
+        "answer": {
+          "type": "string",
+          "title": "Answer"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/CopilotSource"
+          },
+          "type": "array",
+          "title": "Sources"
+        },
+        "confidence_score": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score"
+        }
+      },
+      "type": "object",
+      "required": [
+        "answer",
+        "sources",
+        "confidence_score"
+      ],
+      "title": "CopilotChatResponse"
+    },
+    "CopilotSearchRequest": {
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Query"
+        },
+        "entity_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Entity Type"
+        },
+        "limit": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Limit",
+          "default": 6
+        }
+      },
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "title": "CopilotSearchRequest"
+    },
+    "CopilotSearchResponse": {
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/components/schemas/CopilotSource"
+          },
+          "type": "array",
+          "title": "Results"
+        }
+      },
+      "type": "object",
+      "required": [
+        "results"
+      ],
+      "title": "CopilotSearchResponse"
+    },
+    "CopilotSource": {
+      "properties": {
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "version": {
+          "type": "string",
+          "title": "Version"
+        },
+        "regulation": {
+          "type": "string",
+          "title": "Regulation"
+        },
+        "clause": {
+          "type": "string",
+          "title": "Clause"
+        },
+        "policy": {
+          "type": "string",
+          "title": "Policy"
+        },
+        "control": {
+          "type": "string",
+          "title": "Control"
+        },
+        "confidence": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence"
+        }
+      },
+      "type": "object",
+      "required": [
+        "entity_type",
+        "entity_id",
+        "version",
+        "regulation",
+        "clause",
+        "policy",
+        "control",
+        "confidence"
+      ],
+      "title": "CopilotSource"
+    },
+    "CrawlResponse": {
+      "properties": {
+        "message": {
+          "type": "string",
+          "title": "Message"
+        },
+        "targets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Targets"
+        },
+        "not_supported": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Not Supported",
+          "default": []
+        },
+        "total_processed": {
+          "type": "integer",
+          "title": "Total Processed"
+        },
+        "ingested_documents": {
+          "additionalProperties": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "type": "object",
+          "title": "Ingested Documents"
+        }
+      },
+      "type": "object",
+      "required": [
+        "message",
+        "targets",
+        "total_processed",
+        "ingested_documents"
+      ],
+      "title": "CrawlResponse"
+    },
+    "CrawlTriggerRequest": {
+      "properties": {
+        "regulators": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Regulators",
+          "default": [
+            "DGCA",
+            "CERT-IN"
+          ]
+        },
+        "max_items": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Max Items",
+          "default": 2
+        }
+      },
+      "type": "object",
+      "title": "CrawlTriggerRequest"
+    },
+    "DataDiscoveryDashboardOut": {
+      "properties": {
+        "total_fields": {
+          "type": "integer",
+          "title": "Total Fields"
+        },
+        "by_classification": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Classification"
+        },
+        "by_risk": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Risk"
+        },
+        "latest_scan": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/DataDiscoveryScanOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "required": [
+        "total_fields",
+        "by_classification",
+        "by_risk",
+        "latest_scan"
+      ],
+      "title": "DataDiscoveryDashboardOut"
+    },
+    "DataDiscoveryFindingOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "scan_id": {
+          "type": "integer",
+          "title": "Scan Id"
+        },
+        "source_type": {
+          "type": "string",
+          "title": "Source Type"
+        },
+        "source": {
+          "type": "string",
+          "title": "Source"
+        },
+        "location": {
+          "type": "string",
+          "title": "Location"
+        },
+        "column_name": {
+          "type": "string",
+          "title": "Column Name"
+        },
+        "data_type": {
+          "type": "string",
+          "title": "Data Type"
+        },
+        "classification": {
+          "type": "string",
+          "title": "Classification"
+        },
+        "risk": {
+          "type": "string",
+          "title": "Risk"
+        },
+        "risk_score": {
+          "type": "integer",
+          "title": "Risk Score"
+        },
+        "match_count": {
+          "type": "integer",
+          "title": "Match Count"
+        },
+        "confidence": {
+          "type": "number",
+          "title": "Confidence"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "scan_id",
+        "source_type",
+        "source",
+        "location",
+        "column_name",
+        "data_type",
+        "classification",
+        "risk",
+        "risk_score",
+        "match_count",
+        "confidence",
+        "details",
+        "created_at"
+      ],
+      "title": "DataDiscoveryFindingOut"
+    },
+    "DataDiscoveryReportOut": {
+      "properties": {
+        "scan_id": {
+          "type": "integer",
+          "title": "Scan Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Sources"
+        },
+        "summary": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Summary"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "scan_id",
+        "status",
+        "sources",
+        "summary",
+        "started_at",
+        "completed_at"
+      ],
+      "title": "DataDiscoveryReportOut"
+    },
+    "DataDiscoveryScanOut": {
+      "properties": {
+        "scan_id": {
+          "type": "integer",
+          "title": "Scan Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Sources"
+        },
+        "summary": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Summary"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "scan_id",
+        "status",
+        "sources",
+        "summary",
+        "started_at",
+        "completed_at"
+      ],
+      "title": "DataDiscoveryScanOut"
+    },
+    "DataDiscoveryScanRequest": {
+      "properties": {
+        "sources": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "POSTGRESQL",
+              "FILES",
+              "BLOB"
+            ]
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Sources"
+        },
+        "sample_rows": {
+          "type": "integer",
+          "maximum": 5000.0,
+          "minimum": 1.0,
+          "title": "Sample Rows",
+          "default": 1000
+        }
+      },
+      "type": "object",
+      "title": "DataDiscoveryScanRequest"
+    },
+    "DocumentList": {
+      "properties": {
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        },
+        "documents": {
+          "items": {
+            "$ref": "#/components/schemas/DocumentOut"
+          },
+          "type": "array",
+          "title": "Documents"
+        }
+      },
+      "type": "object",
+      "required": [
+        "total",
+        "documents"
+      ],
+      "title": "DocumentList"
+    },
+    "DocumentObligations": {
+      "properties": {
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status"
+        },
+        "obligations_count": {
+          "type": "integer",
+          "title": "Obligations Count"
+        },
+        "obligations": {
+          "items": {
+            "$ref": "#/components/schemas/ObligationOut"
+          },
+          "type": "array",
+          "title": "Obligations"
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_code",
+        "status",
+        "obligations_count",
+        "obligations"
+      ],
+      "title": "DocumentObligations"
+    },
+    "DocumentOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "filename": {
+          "type": "string",
+          "title": "Filename"
+        },
+        "regulator": {
+          "type": "string",
+          "title": "Regulator"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source Url"
+        },
+        "sha256_hash": {
+          "type": "string",
+          "title": "Sha256 Hash"
+        },
+        "version_tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Tag"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status"
+        },
+        "last_verified_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Verified At"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Updated At"
+        },
+        "obligation_count": {
+          "type": "integer",
+          "title": "Obligation Count",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "doc_code",
+        "filename",
+        "regulator",
+        "title",
+        "source_url",
+        "sha256_hash",
+        "version_tag",
+        "status",
+        "last_verified_at",
+        "updated_at"
+      ],
+      "title": "DocumentOut"
+    },
+    "EntityType": {
+      "type": "string",
+      "enum": [
+        "OBLIGATION",
+        "POLICY_MAPPING",
+        "GAP_ASSESSMENT",
+        "IMPACT_ANALYSIS",
+        "REMEDIATION"
+      ],
+      "title": "EntityType"
+    },
+    "EscalateRequest": {
+      "properties": {
+        "reason": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 5,
+          "title": "Reason"
+        },
+        "escalate_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Escalate To",
+          "description": "Omit to use the escalation chain"
+        }
+      },
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "title": "EscalateRequest"
+    },
+    "ExtractionAccepted": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "ACCEPTED"
+        },
+        "message": {
+          "type": "string",
+          "title": "Message"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "message"
+      ],
+      "title": "ExtractionAccepted"
+    },
+    "ExtractionSummary": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "regulator": {
+          "type": "string",
+          "title": "Regulator"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "COMPLETED | PARTIAL | NO_OBLIGATIONS | SKIPPED_UNCHANGED"
+        },
+        "reprocessed": {
+          "type": "boolean",
+          "title": "Reprocessed",
+          "default": false
+        },
+        "file_sha256": {
+          "type": "string",
+          "title": "File Sha256"
+        },
+        "hash_matches_registry": {
+          "type": "boolean",
+          "title": "Hash Matches Registry",
+          "default": true
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Format"
+        },
+        "page_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Count"
+        },
+        "total_clauses": {
+          "type": "integer",
+          "title": "Total Clauses",
+          "default": 0
+        },
+        "candidate_clauses": {
+          "type": "integer",
+          "title": "Candidate Clauses",
+          "default": 0
+        },
+        "skipped_non_mandatory": {
+          "type": "integer",
+          "title": "Skipped Non Mandatory",
+          "default": 0
+        },
+        "failed_clauses": {
+          "items": {
+            "$ref": "#/components/schemas/FailedClause"
+          },
+          "type": "array",
+          "title": "Failed Clauses",
+          "default": []
+        },
+        "obligations_extracted": {
+          "type": "integer",
+          "title": "Obligations Extracted",
+          "default": 0
+        },
+        "dropped_low_confidence": {
+          "type": "integer",
+          "title": "Dropped Low Confidence",
+          "default": 0
+        },
+        "duplicates_removed": {
+          "type": "integer",
+          "title": "Duplicates Removed",
+          "default": 0
+        },
+        "citations_repaired": {
+          "type": "integer",
+          "title": "Citations Repaired",
+          "default": 0
+        },
+        "by_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Type",
+          "default": {}
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Severity",
+          "default": {}
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/UsageOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "title": "Duration Ms",
+          "default": 0
+        },
+        "mapping_queued": {
+          "type": "boolean",
+          "title": "Mapping Queued",
+          "default": false
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Warnings",
+          "default": []
+        },
+        "obligations": {
+          "items": {
+            "$ref": "#/components/schemas/ObligationOut"
+          },
+          "type": "array",
+          "title": "Obligations",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code",
+        "regulator",
+        "status",
+        "file_sha256"
+      ],
+      "title": "ExtractionSummary"
+    },
+    "FailedClause": {
+      "properties": {
+        "clause_number": {
+          "type": "string",
+          "title": "Clause Number"
+        },
+        "error": {
+          "type": "string",
+          "title": "Error"
+        }
+      },
+      "type": "object",
+      "required": [
+        "clause_number",
+        "error"
+      ],
+      "title": "FailedClause"
+    },
+    "FailedObligation": {
+      "properties": {
+        "obligation_id": {
+          "type": "integer",
+          "title": "Obligation Id"
+        },
+        "error": {
+          "type": "string",
+          "title": "Error"
+        }
+      },
+      "type": "object",
+      "required": [
+        "obligation_id",
+        "error"
+      ],
+      "title": "FailedObligation"
+    },
+    "GapAnalysisAccepted": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "ACCEPTED"
+        },
+        "message": {
+          "type": "string",
+          "title": "Message"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "message"
+      ],
+      "title": "GapAnalysisAccepted"
+    },
+    "GapAnalysisSummary": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "COMPLETED | PARTIAL | NO_OBLIGATIONS | PENDING_MAPPING | SKIPPED_UNCHANGED"
+        },
+        "total_obligations": {
+          "type": "integer",
+          "title": "Total Obligations",
+          "default": 0
+        },
+        "assessed": {
+          "type": "integer",
+          "title": "Assessed",
+          "description": "Obligations (re)assessed in this run",
+          "default": 0
+        },
+        "llm_assessed": {
+          "type": "integer",
+          "title": "Llm Assessed",
+          "default": 0
+        },
+        "unchanged": {
+          "type": "integer",
+          "title": "Unchanged",
+          "description": "Skipped because nothing they depend on changed",
+          "default": 0
+        },
+        "pending_mapping": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Pending Mapping",
+          "description": "Obligation ids Agent 3 has not finished mapping",
+          "default": []
+        },
+        "failed": {
+          "items": {
+            "$ref": "#/components/schemas/FailedObligation"
+          },
+          "type": "array",
+          "title": "Failed",
+          "default": []
+        },
+        "stats": {
+          "$ref": "#/components/schemas/GapStats",
+          "default": {
+            "total": 0,
+            "compliant": 0,
+            "with_gaps": 0,
+            "by_risk": {},
+            "by_gap_type": {},
+            "needs_review": 0,
+            "stale": 0
+          }
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GapUsageOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "title": "Duration Ms",
+          "default": 0
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Warnings",
+          "default": []
+        },
+        "assessments": {
+          "items": {
+            "$ref": "#/components/schemas/GapAssessmentOut"
+          },
+          "type": "array",
+          "title": "Assessments",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code",
+        "status"
+      ],
+      "title": "GapAnalysisSummary"
+    },
+    "GapAssessmentOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "obligation_id": {
+          "type": "integer",
+          "title": "Obligation Id"
+        },
+        "mapping_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mapping Id"
+        },
+        "gap_type": {
+          "type": "string",
+          "title": "Gap Type",
+          "description": "Primary gap, or 'No Gap' when compliant"
+        },
+        "additional_gaps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Additional Gaps",
+          "default": []
+        },
+        "risk_rating": {
+          "type": "string",
+          "title": "Risk Rating",
+          "description": "CRITICAL | HIGH | MEDIUM | LOW"
+        },
+        "risk_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Risk Score",
+          "description": "0-100; orders findings inside a rating"
+        },
+        "coverage_score": {
+          "type": "number",
+          "title": "Coverage Score",
+          "description": "0-100"
+        },
+        "observation": {
+          "type": "string",
+          "title": "Observation"
+        },
+        "recommendation": {
+          "type": "string",
+          "title": "Recommendation"
+        },
+        "confidence_score": {
+          "type": "number",
+          "title": "Confidence Score",
+          "description": "0-1"
+        },
+        "owner_function": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owner Function"
+        },
+        "needs_review": {
+          "type": "boolean",
+          "title": "Needs Review",
+          "description": "Low confidence or based on the absence of a mapping",
+          "default": false
+        },
+        "stale": {
+          "type": "boolean",
+          "title": "Stale",
+          "description": "Agent 3 re-mapped this obligation after it was assessed",
+          "default": false
+        },
+        "clause_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clause Ref"
+        },
+        "obligation_text": {
+          "type": "string",
+          "title": "Obligation Text"
+        },
+        "obligation_severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Obligation Severity"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details",
+          "default": {}
+        },
+        "assessed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assessed At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "obligation_id",
+        "gap_type",
+        "risk_rating",
+        "coverage_score",
+        "observation",
+        "recommendation",
+        "confidence_score",
+        "obligation_text"
+      ],
+      "title": "GapAssessmentOut",
+      "description": "Matches the Agent 4 contract (obligation_id ... confidence_score) plus fields the UI and Agent 5 need."
+    },
+    "GapReport": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "stats": {
+          "$ref": "#/components/schemas/GapStats"
+        },
+        "assessments": {
+          "items": {
+            "$ref": "#/components/schemas/GapAssessmentOut"
+          },
+          "type": "array",
+          "title": "Assessments"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code",
+        "stats",
+        "assessments"
+      ],
+      "title": "GapReport"
+    },
+    "GapStats": {
+      "properties": {
+        "total": {
+          "type": "integer",
+          "title": "Total",
+          "default": 0
+        },
+        "compliant": {
+          "type": "integer",
+          "title": "Compliant",
+          "default": 0
+        },
+        "with_gaps": {
+          "type": "integer",
+          "title": "With Gaps",
+          "default": 0
+        },
+        "by_risk": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Risk",
+          "default": {}
+        },
+        "by_gap_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Gap Type",
+          "default": {}
+        },
+        "average_coverage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Average Coverage"
+        },
+        "needs_review": {
+          "type": "integer",
+          "title": "Needs Review",
+          "default": 0
+        },
+        "stale": {
+          "type": "integer",
+          "title": "Stale",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "title": "GapStats"
+    },
+    "GapUsageOut": {
+      "properties": {
+        "model": {
+          "type": "string",
+          "title": "Model"
+        },
+        "llm_calls": {
+          "type": "integer",
+          "title": "Llm Calls",
+          "default": 0
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "title": "Prompt Tokens",
+          "default": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "title": "Completion Tokens",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "required": [
+        "model"
+      ],
+      "title": "GapUsageOut"
+    },
+    "GovernanceSearchOut": {
+      "properties": {
+        "version": {
+          "$ref": "#/components/schemas/GovernanceVersionOut"
+        },
+        "score": {
+          "type": "number",
+          "title": "Score"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version",
+        "score"
+      ],
+      "title": "GovernanceSearchOut"
+    },
+    "GovernanceVersionOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "version_number": {
+          "type": "string",
+          "title": "Version Number"
+        },
+        "version_status": {
+          "type": "string",
+          "title": "Version Status"
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Date"
+        },
+        "expiry_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expiry Date"
+        },
+        "previous_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Version Id"
+        },
+        "published_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published By"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "entity_type",
+        "entity_id",
+        "version_number",
+        "version_status",
+        "effective_date",
+        "expiry_date",
+        "previous_version_id",
+        "published_by",
+        "published_at",
+        "created_at"
+      ],
+      "title": "GovernanceVersionOut"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array",
+          "title": "Detail"
+        }
+      },
+      "type": "object",
+      "title": "HTTPValidationError"
+    },
+    "HealAction": {
+      "properties": {
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        },
+        "outcome": {
+          "type": "string",
+          "title": "Outcome",
+          "description": "SELF_HEALED | HEAL_FAILED"
+        },
+        "source_changed": {
+          "type": "boolean",
+          "title": "Source Changed",
+          "default": false
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_code",
+        "reason",
+        "outcome"
+      ],
+      "title": "HealAction"
+    },
+    "HealthResponse": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "database_connected": {
+          "type": "boolean",
+          "title": "Database Connected"
+        },
+        "blob_storage_connected": {
+          "type": "boolean",
+          "title": "Blob Storage Connected"
+        },
+        "storage_mode": {
+          "type": "string",
+          "title": "Storage Mode"
+        },
+        "watchdog_active": {
+          "type": "boolean",
+          "title": "Watchdog Active"
+        },
+        "watchdog_interval_seconds": {
+          "type": "integer",
+          "title": "Watchdog Interval Seconds"
+        },
+        "llm_configured": {
+          "type": "boolean",
+          "title": "Llm Configured"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Timestamp"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status",
+        "database_connected",
+        "blob_storage_connected",
+        "storage_mode",
+        "watchdog_active",
+        "watchdog_interval_seconds",
+        "llm_configured",
+        "timestamp"
+      ],
+      "title": "HealthResponse"
+    },
+    "ImpactAccepted": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "ACCEPTED"
+        },
+        "message": {
+          "type": "string",
+          "title": "Message"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "message"
+      ],
+      "title": "ImpactAccepted"
+    },
+    "ImpactAnalysisSummary": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "regulator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Regulator"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "COMPLETED | PARTIAL | NO_CHANGES | NO_OBLIGATIONS | NO_PREVIOUS_VERSION"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Baseline",
+          "description": "What the new version was compared with"
+        },
+        "previous_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Version"
+        },
+        "current_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Version"
+        },
+        "overall_risk_rating": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overall Risk Rating"
+        },
+        "overall_risk_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overall Risk Score",
+          "description": "0-100 compliance risk of the whole change"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "analyzed": {
+          "type": "integer",
+          "title": "Analyzed",
+          "description": "Changes analysed in this run",
+          "default": 0
+        },
+        "unchanged": {
+          "type": "integer",
+          "title": "Unchanged",
+          "description": "Skipped: same change, same context as the last run",
+          "default": 0
+        },
+        "rules_only": {
+          "type": "integer",
+          "title": "Rules Only",
+          "description": "Analysed by rules alone because GPT-4o failed (flagged needs_review)",
+          "default": 0
+        },
+        "pending_mapping": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Pending Mapping",
+          "description": "Obligation ids Agent 3 has not finished mapping",
+          "default": []
+        },
+        "removed_stale": {
+          "type": "integer",
+          "title": "Removed Stale",
+          "description": "Impacts of changes that no longer exist, deleted",
+          "default": 0
+        },
+        "stats": {
+          "$ref": "#/components/schemas/ImpactStats",
+          "default": {
+            "total": 0,
+            "by_change_type": {},
+            "by_risk": {},
+            "needs_review": 0,
+            "tasks_total": 0,
+            "tasks_open": 0
+          }
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GapUsageOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "title": "Duration Ms",
+          "default": 0
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Warnings",
+          "default": []
+        },
+        "impacts": {
+          "items": {
+            "$ref": "#/components/schemas/ChangeImpactOut"
+          },
+          "type": "array",
+          "title": "Impacts",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code",
+        "status"
+      ],
+      "title": "ImpactAnalysisSummary"
+    },
+    "ImpactReport": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "regulator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Regulator"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "NOT_ANALYZED"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Baseline"
+        },
+        "previous_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Version"
+        },
+        "current_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Version"
+        },
+        "overall_risk_rating": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overall Risk Rating"
+        },
+        "overall_risk_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overall Risk Score"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "pending_mapping": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Pending Mapping",
+          "default": []
+        },
+        "analyzed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Analyzed At"
+        },
+        "stats": {
+          "$ref": "#/components/schemas/ImpactStats",
+          "default": {
+            "total": 0,
+            "by_change_type": {},
+            "by_risk": {},
+            "needs_review": 0,
+            "tasks_total": 0,
+            "tasks_open": 0
+          }
+        },
+        "impacts": {
+          "items": {
+            "$ref": "#/components/schemas/ChangeImpactOut"
+          },
+          "type": "array",
+          "title": "Impacts",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code"
+      ],
+      "title": "ImpactReport"
+    },
+    "ImpactStats": {
+      "properties": {
+        "total": {
+          "type": "integer",
+          "title": "Total",
+          "default": 0
+        },
+        "by_change_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Change Type",
+          "default": {}
+        },
+        "by_risk": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Risk",
+          "default": {}
+        },
+        "needs_review": {
+          "type": "integer",
+          "title": "Needs Review",
+          "default": 0
+        },
+        "tasks_total": {
+          "type": "integer",
+          "title": "Tasks Total",
+          "default": 0
+        },
+        "tasks_open": {
+          "type": "integer",
+          "title": "Tasks Open",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "title": "ImpactStats"
+    },
+    "IngestRequest": {
+      "properties": {
+        "doc_code": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 2,
+          "pattern": "^[A-Za-z0-9_\\-.]+$",
+          "title": "Doc Code"
+        },
+        "filename": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 3,
+          "title": "Filename"
+        },
+        "regulator": {
+          "type": "string",
+          "maxLength": 50,
+          "minLength": 2,
+          "title": "Regulator"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source Url"
+        },
+        "wait": {
+          "type": "boolean",
+          "title": "Wait",
+          "description": "Run Agents 2+3 before responding (otherwise they run in the background)",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_code",
+        "filename",
+        "regulator",
+        "title",
+        "source_url"
+      ],
+      "title": "IngestRequest"
+    },
+    "IngestResponse": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "event": {
+          "type": "string",
+          "title": "Event",
+          "description": "NEW_DOC | DOC_UPDATED | DOC_UNCHANGED"
+        },
+        "changed": {
+          "type": "boolean",
+          "title": "Changed"
+        },
+        "sha256_hash": {
+          "type": "string",
+          "title": "Sha256 Hash"
+        },
+        "version_tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Tag"
+        },
+        "blob_path": {
+          "type": "string",
+          "title": "Blob Path"
+        },
+        "format": {
+          "type": "string",
+          "title": "Format"
+        },
+        "message": {
+          "type": "string",
+          "title": "Message"
+        },
+        "extraction": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ExtractionSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "extraction_scheduled": {
+          "type": "boolean",
+          "title": "Extraction Scheduled",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code",
+        "event",
+        "changed",
+        "sha256_hash",
+        "version_tag",
+        "blob_path",
+        "format",
+        "message"
+      ],
+      "title": "IngestResponse"
+    },
+    "ObligationIds": {
+      "properties": {
+        "obligation_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Obligation Ids"
+        }
+      },
+      "type": "object",
+      "required": [
+        "obligation_ids"
+      ],
+      "title": "ObligationIds"
+    },
+    "ObligationOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "clause_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clause Ref"
+        },
+        "obligation_text": {
+          "type": "string",
+          "title": "Obligation Text"
+        },
+        "obligation_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Obligation Type"
+        },
+        "owner_function": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owner Function"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Severity"
+        },
+        "citation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Citation"
+        },
+        "confidence_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence Score",
+          "description": "0-100"
+        },
+        "target_system": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Target System"
+        },
+        "mapping_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mapping Status"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "clause_ref",
+        "obligation_text",
+        "obligation_type",
+        "owner_function",
+        "severity",
+        "citation",
+        "confidence_score",
+        "target_system"
+      ],
+      "title": "ObligationOut"
+    },
+    "Priority": {
+      "type": "string",
+      "enum": [
+        "CRITICAL",
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ],
+      "title": "Priority"
+    },
+    "PublicationHistoryOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "version_id": {
+          "type": "integer",
+          "title": "Version Id"
+        },
+        "action_type": {
+          "type": "string",
+          "title": "Action Type"
+        },
+        "action_by": {
+          "type": "string",
+          "title": "Action By"
+        },
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "entity_type",
+        "entity_id",
+        "version_id",
+        "action_type",
+        "action_by",
+        "remarks",
+        "created_at"
+      ],
+      "title": "PublicationHistoryOut"
+    },
+    "PublishRequest": {
+      "properties": {
+        "version_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Version Id"
+        },
+        "published_by": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Published By"
+        },
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version_id",
+        "published_by"
+      ],
+      "title": "PublishRequest"
+    },
+    "RecoveryActionOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "resource_key": {
+          "type": "string",
+          "title": "Resource Key"
+        },
+        "resource_type": {
+          "type": "string",
+          "title": "Resource Type"
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resource Id"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Document Id"
+        },
+        "issue_type": {
+          "type": "string",
+          "title": "Issue Type"
+        },
+        "detected_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Detected At"
+        },
+        "recovery_status": {
+          "type": "string",
+          "title": "Recovery Status"
+        },
+        "recovered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered At"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "resource_key",
+        "resource_type",
+        "resource_id",
+        "document_id",
+        "issue_type",
+        "detected_at",
+        "recovery_status",
+        "recovered_at",
+        "details"
+      ],
+      "title": "RecoveryActionOut"
+    },
+    "RejectRequest": {
+      "properties": {
+        "remarks": {
+          "type": "string",
+          "maxLength": 4000,
+          "minLength": 5,
+          "title": "Remarks"
+        }
+      },
+      "type": "object",
+      "required": [
+        "remarks"
+      ],
+      "title": "RejectRequest"
+    },
+    "RemediationTaskOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "impact_id": {
+          "type": "integer",
+          "title": "Impact Id"
+        },
+        "task_name": {
+          "type": "string",
+          "title": "Task Name"
+        },
+        "owner_team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owner Team"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Priority",
+          "description": "Same scale as the risk rating: CRITICAL | HIGH | MEDIUM | LOW"
+        },
+        "due_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due Days",
+          "description": "Days from today"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "OPEN | IN_PROGRESS | DONE | CANCELLED",
+          "default": "OPEN"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detail"
+        },
+        "change_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Change Type"
+        },
+        "clause_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clause Ref"
+        },
+        "risk_rating": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Risk Rating"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "impact_id",
+        "task_name"
+      ],
+      "title": "RemediationTaskOut"
+    },
+    "RepositoryHealthOut": {
+      "properties": {
+        "resource_key": {
+          "type": "string",
+          "title": "Resource Key"
+        },
+        "resource_type": {
+          "type": "string",
+          "title": "Resource Type"
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resource Id"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Document Id"
+        },
+        "issue_type": {
+          "type": "string",
+          "title": "Issue Type"
+        },
+        "detected_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detected At"
+        },
+        "recovery_status": {
+          "type": "string",
+          "title": "Recovery Status"
+        },
+        "recovered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered At"
+        },
+        "expected_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Hash"
+        },
+        "actual_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actual Hash"
+        },
+        "details": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Details"
+        }
+      },
+      "type": "object",
+      "required": [
+        "resource_key",
+        "resource_type",
+        "resource_id",
+        "document_id",
+        "issue_type",
+        "detected_at",
+        "recovery_status",
+        "recovered_at",
+        "expected_hash",
+        "actual_hash",
+        "details"
+      ],
+      "title": "RepositoryHealthOut"
+    },
+    "RepositoryScanOut": {
+      "properties": {
+        "scanned": {
+          "type": "integer",
+          "title": "Scanned"
+        },
+        "healthy": {
+          "type": "integer",
+          "title": "Healthy"
+        },
+        "issues_detected": {
+          "type": "integer",
+          "title": "Issues Detected"
+        },
+        "recovered": {
+          "type": "integer",
+          "title": "Recovered"
+        },
+        "failed": {
+          "type": "integer",
+          "title": "Failed"
+        },
+        "skipped": {
+          "type": "boolean",
+          "title": "Skipped",
+          "default": false
+        },
+        "statuses": {
+          "items": {
+            "$ref": "#/components/schemas/RepositoryHealthOut"
+          },
+          "type": "array",
+          "title": "Statuses"
+        }
+      },
+      "type": "object",
+      "required": [
+        "scanned",
+        "healthy",
+        "issues_detected",
+        "recovered",
+        "failed",
+        "statuses"
+      ],
+      "title": "RepositoryScanOut"
+    },
+    "RepositoryStatusOut": {
+      "properties": {
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        },
+        "healthy": {
+          "type": "integer",
+          "title": "Healthy"
+        },
+        "issues": {
+          "type": "integer",
+          "title": "Issues"
+        },
+        "failed": {
+          "type": "integer",
+          "title": "Failed"
+        },
+        "resources": {
+          "items": {
+            "$ref": "#/components/schemas/RepositoryHealthOut"
+          },
+          "type": "array",
+          "title": "Resources"
+        }
+      },
+      "type": "object",
+      "required": [
+        "total",
+        "healthy",
+        "issues",
+        "failed",
+        "resources"
+      ],
+      "title": "RepositoryStatusOut"
+    },
+    "RequestChangesRequest": {
+      "properties": {
+        "remarks": {
+          "type": "string",
+          "maxLength": 4000,
+          "minLength": 5,
+          "title": "Remarks"
+        }
+      },
+      "type": "object",
+      "required": [
+        "remarks"
+      ],
+      "title": "RequestChangesRequest"
+    },
+    "RestoreResultOut": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "issue_type": {
+          "type": "string",
+          "title": "Issue Type"
+        },
+        "detected_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detected At"
+        },
+        "recovery_status": {
+          "type": "string",
+          "title": "Recovery Status"
+        },
+        "recovered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "issue_type",
+        "detected_at",
+        "recovery_status",
+        "recovered_at"
+      ],
+      "title": "RestoreResultOut"
+    },
+    "ResubmitRequest": {
+      "properties": {
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks"
+        }
+      },
+      "type": "object",
+      "title": "ResubmitRequest"
+    },
+    "ReviewCreateRequest": {
+      "properties": {
+        "entity_type": {
+          "$ref": "#/components/schemas/EntityType"
+        },
+        "entity_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Entity Id"
+        },
+        "assigned_reviewer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assigned Reviewer",
+          "description": "Omit to auto-assign (least loaded)"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Priority"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Omit to derive it from the artifact's risk / severity"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due At",
+          "description": "Omit to apply the SLA for the priority (UTC)"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Notes"
+        },
+        "submitted_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Submitted By",
+          "description": "Honoured for SYSTEM / ANALYST callers only"
+        }
+      },
+      "type": "object",
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "title": "ReviewCreateRequest"
+    },
+    "ReviewDecisionOut": {
+      "properties": {
+        "review_id": {
+          "type": "integer",
+          "title": "Review Id"
+        },
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "review_status": {
+          "type": "string",
+          "title": "Review Status"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewer"
+        },
+        "comments": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Comments"
+        },
+        "published": {
+          "type": "boolean",
+          "title": "Published"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "artifact_status": {
+          "type": "string",
+          "title": "Artifact Status",
+          "description": "Lifecycle of the artifact itself; only ACTIVE is official"
+        }
+      },
+      "type": "object",
+      "required": [
+        "review_id",
+        "entity_type",
+        "entity_id",
+        "review_status",
+        "published",
+        "artifact_status"
+      ],
+      "title": "ReviewDecisionOut",
+      "description": "Approval output contract: review_id, entity_type, entity_id, review_status, reviewer, comments, published."
+    },
+    "ReviewDetailOut": {
+      "properties": {
+        "review": {
+          "$ref": "#/components/schemas/ReviewOut"
+        },
+        "snapshot": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Snapshot",
+          "description": "The content the officer is asked to approve"
+        },
+        "stale": {
+          "type": "boolean",
+          "title": "Stale",
+          "description": "The artifact changed after submission; approval will be refused",
+          "default": false
+        },
+        "comments": {
+          "items": {
+            "$ref": "#/components/schemas/CommentOut"
+          },
+          "type": "array",
+          "title": "Comments",
+          "default": []
+        },
+        "audit_trail": {
+          "items": {
+            "$ref": "#/components/schemas/AuditEntryOut"
+          },
+          "type": "array",
+          "title": "Audit Trail",
+          "default": []
+        },
+        "audit_chain_valid": {
+          "type": "boolean",
+          "title": "Audit Chain Valid",
+          "default": true
+        },
+        "audit_chain_broken_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Audit Chain Broken At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "review",
+        "snapshot"
+      ],
+      "title": "ReviewDetailOut"
+    },
+    "ReviewList": {
+      "properties": {
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        },
+        "limit": {
+          "type": "integer",
+          "title": "Limit"
+        },
+        "offset": {
+          "type": "integer",
+          "title": "Offset"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ReviewOut"
+          },
+          "type": "array",
+          "title": "Items"
+        }
+      },
+      "type": "object",
+      "required": [
+        "total",
+        "limit",
+        "offset",
+        "items"
+      ],
+      "title": "ReviewList"
+    },
+    "ReviewOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "entity_type": {
+          "type": "string",
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "title": "Entity Id"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Document Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "priority": {
+          "type": "string",
+          "title": "Priority"
+        },
+        "submitted_by": {
+          "type": "string",
+          "title": "Submitted By"
+        },
+        "assigned_reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assigned Reviewer"
+        },
+        "review_status": {
+          "type": "string",
+          "title": "Review Status"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Submitted At"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed At"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due At"
+        },
+        "escalation_level": {
+          "type": "integer",
+          "title": "Escalation Level",
+          "default": 0
+        },
+        "escalated_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Escalated To"
+        },
+        "decision_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decision By"
+        },
+        "decision_remarks": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decision Remarks"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "published_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published By"
+        },
+        "version": {
+          "type": "integer",
+          "title": "Version",
+          "default": 1
+        },
+        "review_type": {
+          "$ref": "#/components/schemas/ReviewType",
+          "readOnly": true
+        },
+        "overdue": {
+          "type": "boolean",
+          "title": "Overdue",
+          "readOnly": true
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "entity_type",
+        "entity_id",
+        "priority",
+        "submitted_by",
+        "review_status",
+        "submitted_at",
+        "review_type",
+        "overdue"
+      ],
+      "title": "ReviewOut"
+    },
+    "ReviewStatsOut": {
+      "properties": {
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Status"
+        },
+        "pending_total": {
+          "type": "integer",
+          "title": "Pending Total"
+        },
+        "pending_by_entity_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "Pending By Entity Type"
+        },
+        "pending_by_priority": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "Pending By Priority"
+        },
+        "overdue": {
+          "type": "integer",
+          "title": "Overdue"
+        },
+        "escalated": {
+          "type": "integer",
+          "title": "Escalated"
+        },
+        "published_total": {
+          "type": "integer",
+          "title": "Published Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "by_status",
+        "pending_total",
+        "pending_by_entity_type",
+        "pending_by_priority",
+        "overdue",
+        "escalated",
+        "published_total"
+      ],
+      "title": "ReviewStatsOut"
+    },
+    "ReviewStatus": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "UNDER_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "REWORK_REQUIRED",
+        "PUBLISHED"
+      ],
+      "title": "ReviewStatus"
+    },
+    "ReviewType": {
+      "type": "string",
+      "enum": [
+        "OBLIGATION_REVIEW",
+        "POLICY_MAPPING_REVIEW",
+        "GAP_ASSESSMENT_REVIEW",
+        "IMPACT_ANALYSIS_REVIEW",
+        "REMEDIATION_REVIEW"
+      ],
+      "title": "ReviewType"
+    },
+    "ReviewUpdate": {
+      "properties": {
+        "review_status": {
+          "type": "string",
+          "enum": [
+            "PROPOSED",
+            "CONFIRMED",
+            "REJECTED"
+          ],
+          "title": "Review Status"
+        }
+      },
+      "type": "object",
+      "required": [
+        "review_status"
+      ],
+      "title": "ReviewUpdate"
+    },
+    "RollbackRequest": {
+      "properties": {
+        "entity_type": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Entity Id"
+        },
+        "version_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Version Id"
+        },
+        "rolled_back_by": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Rolled Back By"
+        },
+        "remarks": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remarks"
+        }
+      },
+      "type": "object",
+      "required": [
+        "entity_type",
+        "entity_id",
+        "version_id",
+        "rolled_back_by"
+      ],
+      "title": "RollbackRequest"
+    },
+    "ScanResult": {
+      "properties": {
+        "scanned": {
+          "type": "integer",
+          "title": "Scanned"
+        },
+        "healthy": {
+          "type": "integer",
+          "title": "Healthy"
+        },
+        "healed": {
+          "type": "integer",
+          "title": "Healed"
+        },
+        "failed": {
+          "type": "integer",
+          "title": "Failed"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/components/schemas/HealAction"
+          },
+          "type": "array",
+          "title": "Actions",
+          "default": []
+        },
+        "scan_duration_ms": {
+          "type": "integer",
+          "title": "Scan Duration Ms",
+          "default": 0
+        },
+        "skipped": {
+          "type": "boolean",
+          "title": "Skipped",
+          "description": "True if another scan was already running",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "scanned",
+        "healthy",
+        "healed",
+        "failed"
+      ],
+      "title": "ScanResult"
+    },
+    "SimulateDeleteRequest": {
+      "properties": {
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_code"
+      ],
+      "title": "SimulateDeleteRequest"
+    },
+    "SlaSweepOut": {
+      "properties": {
+        "escalated_count": {
+          "type": "integer",
+          "title": "Escalated Count"
+        },
+        "review_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Review Ids"
+        }
+      },
+      "type": "object",
+      "required": [
+        "escalated_count",
+        "review_ids"
+      ],
+      "title": "SlaSweepOut"
+    },
+    "TaskReport": {
+      "properties": {
+        "document_id": {
+          "type": "integer",
+          "title": "Document Id"
+        },
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total",
+          "default": 0
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Status",
+          "default": {}
+        },
+        "by_priority": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Priority",
+          "default": {}
+        },
+        "by_team": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object",
+          "title": "By Team",
+          "default": {}
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/components/schemas/RemediationTaskOut"
+          },
+          "type": "array",
+          "title": "Tasks",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "document_id",
+        "doc_code"
+      ],
+      "title": "TaskReport"
+    },
+    "UsageOut": {
+      "properties": {
+        "model": {
+          "type": "string",
+          "title": "Model"
+        },
+        "llm_calls": {
+          "type": "integer",
+          "title": "Llm Calls",
+          "default": 0
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "title": "Prompt Tokens",
+          "default": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "title": "Completion Tokens",
+          "default": 0
+        },
+        "embedding_model": {
+          "type": "string",
+          "title": "Embedding Model"
+        },
+        "embedding_tokens": {
+          "type": "integer",
+          "title": "Embedding Tokens",
+          "default": 0
+        },
+        "embedding_cache_hits": {
+          "type": "integer",
+          "title": "Embedding Cache Hits",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "required": [
+        "model",
+        "embedding_model"
+      ],
+      "title": "UsageOut"
+    },
+    "ValidationError": {
+      "properties": {
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array",
+          "title": "Location"
+        },
+        "msg": {
+          "type": "string",
+          "title": "Message"
+        },
+        "type": {
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError"
+    },
+    "VersionCreateRequest": {
+      "properties": {
+        "entity_type": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Entity Type"
+        },
+        "entity_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Entity Id"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 50,
+          "minLength": 1,
+          "title": "Version"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "DRAFT"
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Date"
+        },
+        "expiry_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expiry Date"
+        },
+        "previous_version_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Version Id"
+        },
+        "approved_review_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved Review Id"
+        },
+        "content": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Content",
+          "default": {}
+        },
+        "search_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Search Text"
+        }
+      },
+      "type": "object",
+      "required": [
+        "entity_type",
+        "entity_id",
+        "version"
+      ],
+      "title": "VersionCreateRequest"
+    }
+  },
+  "runtime_response_notes": {
+    "POST /api/demo/simulate-delete": "Object: message, doc_code, deleted_blob, existed, note.",
+    "POST /api/mapping/ingest": "Object: indexed[], unchanged[], archived[], failed[{path,error}], chunks, systems, controls, obligations_requeued, embedding_tokens.",
+    "POST /api/mapping/map/pending": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
+    "POST /api/mapping/map/document/{doc_code}": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
+    "POST /api/mapping/map/obligations": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
+    "GET /api/mapping/impact/{doc_code}": "Array of obligations with obligation_id, clause, obligation, severity, mapping_status, policies[], controls[], and systems[].",
+    "PATCH /api/mapping/mappings/{mapping_id}": "Object: id, review_status.",
+    "GET /health": "Object: status (\"ok\"), app."
+  }
+}

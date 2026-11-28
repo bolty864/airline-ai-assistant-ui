@@ -21,6 +21,7 @@ python-docx>=1.1
 beautifulsoup4>=4.12
 lxml>=5.2
 pypdf>=4.3          # used by Agent 3 for enterprise PDFs
+openpyxl>=3.1        # used by Agent 10 for Excel discovery
 
 # Optional: DGCA crawler (JavaScript portal)
 #   pip install playwright && playwright install chromium

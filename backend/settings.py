@@ -86,6 +86,42 @@ class Settings(BaseSettings):
     agent3_worker_enabled: bool = True
     agent3_poll_seconds: int = 20
 
+    # Agent 6: compliance officer review
+    review_default_actor: str = "demo-officer"
+    review_reviewer_pool: str = ""
+    review_page_size_max: int = 200
+    review_sla_hours_critical: int = 24
+    review_sla_hours_high: int = 48
+    review_sla_hours_medium: int = 72
+    review_sla_hours_low: int = 120
+    review_auto_publish_on_approval: bool = True
+    review_sla_poll_seconds: int = 300
+    review_escalation_levels: int = 2
+    review_notification_webhook_url: str | None = None
+    review_notification_timeout_seconds: int = 10
+
+    # Agent 7: knowledge base governance
+    governance_archive_days: int = 365
+    governance_scheduler_seconds: int = 300
+
+    # Agent 8: compliance copilot
+    copilot_top_k: int = Field(default=6, ge=1, le=20)
+    copilot_min_similarity: float = Field(default=0.55, ge=0, le=1)
+    copilot_max_question_chars: int = Field(default=2000, ge=1, le=10000)
+    copilot_max_context_chars: int = Field(default=16000, ge=1000, le=100000)
+
+    # Agent 9: repository self-healing
+    self_healing_repository_enabled: bool = True
+    self_healing_repository_interval_seconds: int = Field(default=1800, ge=60)
+
+    # Agent 10: personal data discovery
+    data_discovery_postgres_schemas: str = "public"
+    data_discovery_database_name: str = ""
+    data_discovery_file_roots: str = ""
+    data_discovery_max_files: int = Field(default=1000, ge=1, le=10000)
+    data_discovery_max_file_bytes: int = Field(default=20 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
+    data_discovery_ai_validation_enabled: bool = False
+
     @property
     def sqlalchemy_url(self) -> str:
         url = self.database_url
