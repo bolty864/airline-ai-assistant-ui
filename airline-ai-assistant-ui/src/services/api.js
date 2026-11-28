@@ -15,12 +15,15 @@ function toMessage(data, res) {
   return res.statusText || 'Request failed';
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, headers } = {}) {
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -38,6 +41,13 @@ async function request(path, { method = 'GET', body } = {}) {
     throw new ApiError(res.status, data?.error ?? `http_${res.status}`, toMessage(data, res));
   }
   return data;
+}
+
+const DEFAULT_ACTOR = { name: 'demo-analyst', role: 'ANALYST' };
+
+function actorHeaders(actor) {
+  const a = { ...DEFAULT_ACTOR, ...actor };
+  return { 'X-Actor': a.name, 'X-Actor-Role': a.role };
 }
 
 function query(params) {
@@ -62,4 +72,63 @@ export const api = {
   remediationTasks: (documentId) => request(`/api/remediation-tasks/${documentId}`),
   watchdogScan: () => request('/api/watchdog/scan', { method: 'POST' }),
   simulateDelete: (docCode) => request('/api/demo/simulate-delete', { method: 'POST', body: { doc_code: docCode } }),
+  ingest: (payload) => request('/api/ingest', { method: 'POST', body: payload }),
+  triggerCrawl: (regulators, maxItems = 5) =>
+    request('/api/crawl/trigger', { method: 'POST', body: { regulators, max_items: maxItems } }),
+
+  // Agent 5 - remediation tasks
+  remediationTasksFiltered: (documentId, filters = {}) =>
+    request(`/api/remediation-tasks/${documentId}${query({ ...filters })}`),
+
+  // Agent 6 - human review workflow (X-Actor headers identify the reviewer)
+  createReview: (payload, actor) => request('/api/reviews/create', { method: 'POST', body: payload, headers: actorHeaders(actor) }),
+  createBulkReviews: (payload, actor) => request('/api/reviews/create-bulk', { method: 'POST', body: payload, headers: actorHeaders(actor) }),
+  pendingReviews: (filters = {}) => request(`/api/reviews/pending${query(filters)}`),
+  reviewStats: () => request('/api/reviews/stats'),
+  listReviews: (filters = {}) => request(`/api/reviews${query(filters)}`),
+  runSlaCheck: (actor) => request('/api/reviews/sla-check', { method: 'POST', headers: actorHeaders(actor) }),
+  startReview: (reviewId, actor) => request(`/api/reviews/start/${reviewId}`, { method: 'POST', headers: actorHeaders(actor) }),
+  approveReview: (reviewId, remarks, actor) =>
+    request(`/api/reviews/approve/${reviewId}`, { method: 'POST', body: remarks ? { remarks } : null, headers: actorHeaders(actor) }),
+  rejectReview: (reviewId, remarks, actor) =>
+    request(`/api/reviews/reject/${reviewId}`, { method: 'POST', body: { remarks }, headers: actorHeaders(actor) }),
+  requestChanges: (reviewId, remarks, actor) =>
+    request(`/api/reviews/request-changes/${reviewId}`, { method: 'POST', body: { remarks }, headers: actorHeaders(actor) }),
+  resubmitReview: (reviewId, remarks, actor) =>
+    request(`/api/reviews/resubmit/${reviewId}`, { method: 'POST', body: remarks ? { remarks } : null, headers: actorHeaders(actor) }),
+  publishReview: (reviewId, actor) => request(`/api/reviews/publish/${reviewId}`, { method: 'POST', headers: actorHeaders(actor) }),
+  assignReview: (reviewId, reviewer, actor) =>
+    request(`/api/reviews/assign/${reviewId}`, { method: 'POST', body: { reviewer }, headers: actorHeaders(actor) }),
+  escalateReview: (reviewId, reason, escalateTo, actor) =>
+    request(`/api/reviews/escalate/${reviewId}`, { method: 'POST', body: { reason, escalate_to: escalateTo ?? null }, headers: actorHeaders(actor) }),
+  addComment: (reviewId, text, commentType = 'GENERAL', actor) =>
+    request(`/api/reviews/comment/${reviewId}`, { method: 'POST', body: { text, comment_type: commentType }, headers: actorHeaders(actor) }),
+  reviewDetail: (reviewId) => request(`/api/reviews/${reviewId}`),
+  reviewAudit: (reviewId) => request(`/api/reviews/${reviewId}/audit`),
+  verifyReviewAudit: (reviewId) => request(`/api/reviews/${reviewId}/audit/verify`),
+
+  // Agent 7 - knowledge governance
+  governanceSearch: (q, entityType, limit = 20) => request(`/api/governance/search${query({ q, entity_type: entityType, limit })}`),
+  governanceHistory: (entityId, entityType) => request(`/api/governance/history/${entityId}${query({ entity_type: entityType })}`),
+  governanceVersions: (entityId, entityType) => request(`/api/governance/version/${entityId}${query({ entity_type: entityType })}`),
+  publishGovernanceVersion: (versionId, publishedBy, remarks) =>
+    request('/api/governance/publish', { method: 'POST', body: { version_id: versionId, published_by: publishedBy, remarks: remarks ?? null } }),
+
+  // Agent 8 - compliance copilot
+  copilotChat: (question) => request('/api/copilot/chat', { method: 'POST', body: { question } }),
+  copilotSearch: (searchQuery, entityType, limit = 10) =>
+    request('/api/copilot/search', { method: 'POST', body: { query: searchQuery, entity_type: entityType ?? null, limit } }),
+
+  // Agent 9 - repository self-healing
+  selfHealingStatus: (filters = {}) => request(`/api/self-healing/status${query(filters)}`),
+  selfHealingScan: () => request('/api/self-healing/scan', { method: 'POST' }),
+  recoveryHistory: (documentId, limit = 100) => request(`/api/self-healing/recovery-history${query({ document_id: documentId, limit })}`),
+  restoreDocument: (documentId) => request(`/api/self-healing/restore/${documentId}`, { method: 'POST' }),
+
+  // Agent 10 - personal data discovery
+  dataDiscoveryScan: (sources, sampleRows = 100) =>
+    request('/api/data-discovery/scan', { method: 'POST', body: { sources, sample_rows: sampleRows } }),
+  dataDiscoveryReports: (limit = 100) => request(`/api/data-discovery/reports${query({ limit })}`),
+  dataDiscoveryFindings: (filters = {}) => request(`/api/data-discovery/findings${query(filters)}`),
+  dataDiscoveryDashboard: () => request('/api/data-discovery/dashboard'),
 };

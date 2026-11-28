@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Divider,
   IconButton,
   Paper,
@@ -11,28 +12,45 @@ import {
   Typography,
 } from "@mui/material";
 import { CloseOutlined, SendOutlined } from "@mui/icons-material";
-import { askCopilot, copilotSuggestions } from "../data/mock.js";
+import { copilotSuggestions } from "../data/mock.js";
+import { api } from "../services/api.js";
+
+const GREETING = {
+  role: "ai",
+  text: "Ask about regulations, obligations, gaps or policies. Answers are grounded only on approved policies and regulator documents, with citations.",
+  sources: [],
+};
 
 export default function CopilotPanel({ fullPage = false, onClose }) {
-  const [messages, setMessages] = useState([
-    {
-      role: "ai",
-      text: "Ask about regulations, obligations, gaps or policies. Answers are grounded only on approved policies and regulator documents, with citations.",
-      sources: [],
-    },
-  ]);
+  const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const send = (question) => {
+  const send = async (question) => {
     const text = (question ?? input).trim();
-    if (!text) return;
-    const reply = askCopilot(text);
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", text },
-      { role: "ai", ...reply },
-    ]);
+    if (!text || busy) return;
+    setMessages((prev) => [...prev, { role: "user", text }]);
     setInput("");
+    setBusy(true);
+    try {
+      const res = await api.copilotChat(text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "ai",
+          text: res.answer || "No answer was returned.",
+          sources: (res.sources ?? []).map((s) => s.title ?? s.source ?? s.doc_code ?? "Source"),
+          confidence: res.confidence_score,
+        },
+      ]);
+    } catch (e) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "ai", text: `Sorry, I could not answer that. ${e.message}`, error: true },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -44,12 +62,7 @@ export default function CopilotPanel({ fullPage = false, onClose }) {
         p: 2,
       }}
     >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        mb={1}
-      >
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
         <Typography variant="h6" fontWeight={700}>
           Ask C.A.R.E AI
         </Typography>
@@ -68,39 +81,46 @@ export default function CopilotPanel({ fullPage = false, onClose }) {
               variant="outlined"
               sx={{
                 p: 1.5,
-                bgcolor: m.role === "user" ? "#E6F4FA" : "#FFFFFF",
+                bgcolor: m.error ? "#FDECEA" : m.role === "user" ? "#E6F4FA" : "#FFFFFF",
                 ml: m.role === "user" ? 6 : 0,
                 mr: m.role === "user" ? 0 : 4,
               }}
             >
               <Typography variant="body2">{m.text}</Typography>
+              {typeof m.confidence === "number" && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                  Confidence: {Math.round(m.confidence * 100)}%
+                </Typography>
+              )}
               {m.sources?.length > 0 && (
                 <>
                   <Divider sx={{ my: 1 }} />
                   <Typography variant="caption" color="text.secondary">
                     Sources
                   </Typography>
-                  <Stack
-                    direction="row"
-                    spacing={0.5}
-                    useFlexGap
-                    flexWrap="wrap"
-                    mt={0.5}
-                  >
-                    {m.sources.map((s) => (
-                      <Chip key={s} size="small" label={s} />
+                  <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" mt={0.5}>
+                    {m.sources.map((s, si) => (
+                      <Chip key={`${s}-${si}`} size="small" label={s} />
                     ))}
                   </Stack>
                 </>
               )}
             </Paper>
           ))}
+          {busy && (
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ pl: 1 }}>
+              <CircularProgress size={16} />
+              <Typography variant="caption" color="text.secondary">
+                Searching approved policies and regulator documents...
+              </Typography>
+            </Stack>
+          )}
         </Stack>
       </Box>
 
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" my={1}>
         {copilotSuggestions.map((s) => (
-          <Chip key={s} label={s} size="small" onClick={() => send(s)} />
+          <Chip key={s} label={s} size="small" onClick={() => send(s)} disabled={busy} />
         ))}
       </Stack>
 
@@ -110,6 +130,7 @@ export default function CopilotPanel({ fullPage = false, onClose }) {
           size="small"
           placeholder="Ask a compliance question"
           value={input}
+          disabled={busy}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") send();
@@ -118,6 +139,7 @@ export default function CopilotPanel({ fullPage = false, onClose }) {
         <Button
           variant="contained"
           onClick={() => send()}
+          disabled={busy || !input.trim()}
           aria-label="Send question"
         >
           <SendOutlined />
