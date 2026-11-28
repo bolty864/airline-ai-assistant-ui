@@ -6,7 +6,7 @@ import { useWorkspace } from '../data/WorkspaceContext.jsx';
 const RISK_BORDER = { CRITICAL: '#8E4F55', HIGH: '#8E4F55', MEDIUM: '#C49799', LOW: '#4E7D84' };
 
 export default function GapAnalysis() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['gaps']);
   const navigate = useNavigate();
 
   const stats = ws.gapStats;

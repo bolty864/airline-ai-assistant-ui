@@ -15,7 +15,7 @@ const columns = [
 export default function RegulationRepository() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents', 'obligations']);
   const [query, setQuery] = useState('');
   const [regs, setRegs] = useState(null); // null = all regulators
   const [activeId, setActiveId] = useState(null);

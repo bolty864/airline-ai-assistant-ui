@@ -5,7 +5,7 @@ import { useWorkspace, pendingAssets } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
 export default function Approvals() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['impacts']);
   const [busyKey, setBusyKey] = useState(null);
   const [message, setMessage] = useState(null);
 

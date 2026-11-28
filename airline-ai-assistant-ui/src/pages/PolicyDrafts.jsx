@@ -3,7 +3,7 @@ import { PageHeader, Panel, LoadState, EmptyState } from '../components/common.j
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
 
 export default function PolicyDrafts() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['impacts']);
 
   // Current policy provisions taken from the mapping impact data
   const provisions = [];

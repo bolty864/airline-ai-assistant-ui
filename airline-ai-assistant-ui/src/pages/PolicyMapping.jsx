@@ -51,7 +51,7 @@ function buildGraph(impact) {
 }
 
 export default function PolicyMapping() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['impacts']);
   const [tab, setTab] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
 

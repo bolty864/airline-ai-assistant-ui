@@ -6,7 +6,7 @@ import { useWorkspace, countBy, pendingAssets } from '../data/WorkspaceContext.j
 const CHIP_TINTS = ['#A5D8FF', '#AFD0D6', '#BFB6BB', '#C49799', '#D9CFD5'];
 
 export default function Dashboard() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents', 'health', 'audit', 'obligations', 'gaps', 'impacts']);
 
   const regulatorCounts = countBy(ws.documents, (d) => d.regulator);
   const statusCounts = countBy(ws.documents, (d) => d.status);

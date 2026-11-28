@@ -15,7 +15,7 @@ const columns = [
 ];
 
 export default function RegulatoryFeed() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents']);
   const navigate = useNavigate();
   const [busyId, setBusyId] = useState(null);
   const [message, setMessage] = useState(null);

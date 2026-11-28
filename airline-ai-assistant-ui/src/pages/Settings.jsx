@@ -11,7 +11,7 @@ const sourceColumns = [
 ];
 
 export default function Settings() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents', 'health']);
   const [tab, setTab] = useState(0);
 
   const sources = countBy(ws.documents, (d) => d.regulator).map((r) => {

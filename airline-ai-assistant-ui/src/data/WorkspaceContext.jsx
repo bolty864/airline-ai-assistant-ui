@@ -1,70 +1,127 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 
 const WorkspaceContext = createContext(null);
 
-const settled = (r) => (r.status === 'fulfilled' ? r.value : null);
+const DOC_LEVEL_KEYS = ['obligations', 'gaps', 'impacts', 'tasks'];
+const ALL_KEYS = ['documents', 'health', 'audit', ...DOC_LEVEL_KEYS];
 
-// Loads everything the screens need in one pass. Per-document calls use allSettled,
-// so a document that is not ready yet (409) does not break the whole workspace.
-async function loadAll() {
-  const [docsRes, health, auditRes] = await Promise.all([
-    api.listDocuments(),
-    api.health().catch(() => null),
-    api.auditLogs(100).catch(() => ({ logs: [] })),
-  ]);
+const SIMPLE_FETCH = {
+  documents: async () => (await api.listDocuments()).documents ?? [],
+  health: () => api.health().catch(() => null),
+  audit: async () => (await api.auditLogs(100)).logs ?? [],
+};
 
-  const documents = docsRes.documents ?? [];
+const DOC_FETCH = {
+  obligations: (doc) => api.documentObligations(doc.doc_code),
+  impacts: (doc) => api.mappingImpact(doc.doc_code),
+  gaps: (doc) => api.gaps(doc.id),
+  tasks: (doc) => api.remediationTasks(doc.id),
+};
 
-  const perDoc = await Promise.all(
-    documents.map(async (doc) => {
-      const [obl, gaps, impact, tasks] = await Promise.allSettled([
-        api.documentObligations(doc.doc_code),
-        api.gaps(doc.id),
-        api.mappingImpact(doc.doc_code),
-        api.remediationTasks(doc.id),
-      ]);
-      return {
-        doc,
-        obligations: settled(obl)?.obligations ?? [],
-        gaps: settled(gaps),
-        impacts: settled(impact) ?? [],
-        tasks: settled(tasks)?.tasks ?? [],
-      };
-    })
-  );
-
-  return { documents, health, audit: auditRes.logs ?? [], perDoc };
+function flattenItems(key, doc, value) {
+  switch (key) {
+    case 'obligations':
+      return (value?.obligations ?? []).map((o) => ({ ...o, doc_code: doc.doc_code }));
+    case 'impacts':
+      return (value ?? []).map((i) => ({ ...i, doc_code: doc.doc_code }));
+    case 'gaps':
+      return (value?.assessments ?? []).map((g) => ({ ...g, doc_code: doc.doc_code, document_id: doc.id }));
+    case 'tasks':
+      return (value?.tasks ?? []).map((t) => ({ ...t, doc_code: doc.doc_code }));
+    default:
+      return [];
+  }
 }
 
 export function WorkspaceProvider({ children }) {
-  const [state, setState] = useState({ loading: true, error: null, data: null });
+  const cacheRef = useRef({});
+  const inflightRef = useRef(new Map());
+  const [perDoc, setPerDoc] = useState([]);
+  const [nonce, setNonce] = useState(0);
+  const publish = useCallback(() => setNonce((n) => n + 1), []);
 
-  const reload = useCallback(() => {
-    setState((s) => ({ ...s, loading: true, error: null }));
-    loadAll()
-      .then((data) => setState({ loading: false, error: null, data }))
-      .catch((err) => setState({ loading: false, error: err.message || 'Could not load data', data: null }));
-  }, []);
+  async function fetchKeyData(key) {
+    if (SIMPLE_FETCH[key]) return SIMPLE_FETCH[key]();
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+    const docs = await ensureKey('documents');
+    const results = await Promise.all(
+      docs.map(async (doc) => {
+        let value = null;
+        try {
+          value = await DOC_FETCH[key](doc);
+        } catch {
+          value = null; // a document that is not ready yet (409) must not break the rest
+        }
+        return { doc, key, items: flattenItems(key, doc, value), stats: value?.stats ?? null };
+      })
+    );
+
+    setPerDoc((prev) => {
+      const next = [...prev];
+      results.forEach((r) => {
+        const i = next.findIndex((e) => e.doc.id === r.doc.id);
+        const entry = { ...(i >= 0 ? next[i] : { doc: r.doc }), [r.key]: r.items };
+        if (r.key === 'gaps') entry.gapStats = r.stats;
+        if (i >= 0) next[i] = entry;
+        else next.push(entry);
+      });
+      return next;
+    });
+    return results.flatMap((r) => r.items);
+  }
+
+  async function ensureKey(key) {
+    const existing = cacheRef.current[key];
+    if (existing?.status === 'ready') return existing.data;
+    if (inflightRef.current.has(key)) return inflightRef.current.get(key);
+
+    cacheRef.current[key] = { status: 'loading' };
+    publish();
+    const p = fetchKeyData(key).then(
+      (data) => {
+        cacheRef.current[key] = { status: 'ready', data };
+        publish();
+        return data;
+      },
+      (e) => {
+        cacheRef.current[key] = { status: 'error', error: e?.message || 'Could not load data' };
+        publish();
+        throw e;
+      }
+    );
+    const wrapped = p.finally(() => inflightRef.current.delete(key));
+    inflightRef.current.set(key, wrapped);
+    return wrapped;
+  }
+
+  function ensureKeys(keys) {
+    keys.forEach((k) => {
+      ensureKey(k).catch(() => {});
+    });
+  }
+
+  function reloadKeys(keys) {
+    const stale = new Set(keys);
+    if (keys.some((k) => DOC_LEVEL_KEYS.includes(k))) stale.add('documents');
+    stale.forEach((k) => {
+      delete cacheRef.current[k];
+      inflightRef.current.delete(k);
+    });
+    publish();
+    keys.forEach((k) => {
+      ensureKey(k).catch(() => {});
+    });
+  }
 
   const value = useMemo(() => {
-    const data = state.data;
-    const perDoc = data?.perDoc ?? [];
+    const entry = (k) => cacheRef.current[k];
+    const ready = (k) => (entry(k)?.status === 'ready' ? entry(k).data : undefined);
 
-    const obligations = perDoc.flatMap((p) => p.obligations.map((o) => ({ ...o, doc_code: p.doc.doc_code })));
-    const impacts = perDoc.flatMap((p) => p.impacts.map((i) => ({ ...i, doc_code: p.doc.doc_code })));
-    const gaps = perDoc.flatMap((p) =>
-      (p.gaps?.assessments ?? []).map((g) => ({ ...g, doc_code: p.doc.doc_code, document_id: p.doc.id }))
-    );
-    const tasks = perDoc.flatMap((p) => p.tasks.map((t) => ({ ...t, doc_code: p.doc.doc_code })));
-
+    const gaps = ready('gaps') ?? [];
     const gapStats = perDoc.reduce(
-      (acc, p) => {
-        const s = p.gaps?.stats;
+      (acc, e) => {
+        const s = e.gapStats;
         if (!s) return acc;
         acc.total += s.total ?? 0;
         acc.compliant += s.compliant ?? 0;
@@ -83,29 +140,45 @@ export function WorkspaceProvider({ children }) {
       : null;
 
     return {
-      loading: state.loading,
-      error: state.error,
-      reload,
-      documents: data?.documents ?? [],
-      health: data?.health ?? null,
-      audit: data?.audit ?? [],
-      perDoc,
-      obligations,
-      impacts,
-      gaps,
-      tasks,
-      gapStats,
-      complianceScore,
+      ensureKeys,
+      reloadKeys,
+      statusOf: (k) => entry(k)?.status ?? 'loading',
+      errorOf: (k) => (entry(k)?.status === 'error' ? entry(k).error : null),
+      data: {
+        documents: ready('documents') ?? [],
+        health: ready('health') ?? null,
+        audit: ready('audit') ?? [],
+        obligations: ready('obligations') ?? [],
+        impacts: ready('impacts') ?? [],
+        gaps,
+        tasks: ready('tasks') ?? [],
+        perDoc,
+        gapStats,
+        complianceScore,
+      },
     };
-  }, [state, reload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, perDoc]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 
-export function useWorkspace() {
+// useWorkspace(['documents', 'gaps']) fetches only what the page shows and
+// reuses anything already loaded by other pages.
+export function useWorkspace(keys) {
   const ctx = useContext(WorkspaceContext);
   if (!ctx) throw new Error('useWorkspace must be used inside WorkspaceProvider');
-  return ctx;
+
+  const requested = keys ?? ALL_KEYS;
+  const sig = requested.join(',');
+  useEffect(() => {
+    ctx.ensureKeys(sig.split(','));
+  }, [ctx, sig]);
+
+  const loading = requested.some((k) => ctx.statusOf(k) === 'loading');
+  const error = requested.reduce((acc, k) => acc ?? ctx.errorOf(k), null);
+
+  return { ...ctx.data, loading, error, reload: () => ctx.reloadKeys(requested) };
 }
 
 // [{ code, count }] for charts and chips
