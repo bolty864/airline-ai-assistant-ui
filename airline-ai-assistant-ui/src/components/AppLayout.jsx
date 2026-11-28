@@ -87,7 +87,7 @@ function Sidebar({ collapsed, onToggle }) {
           </Box>
           {!collapsed && (
             <Box sx={{ minWidth: 0 }}>
-              <Typography fontWeight={800} color="#FFFFFF" lineHeight={1.1} noWrap>AeroComply</Typography>
+              <Typography fontWeight={800} color="#FFFFFF" lineHeight={1.1} noWrap>C.A.R.E</Typography>
               <Typography variant="caption" sx={{ color: '#BFB6BB' }} noWrap>Regulatory operations</Typography>
             </Box>
           )}
@@ -230,7 +230,7 @@ export default function AppLayout() {
         >
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" noWrap>
-              AeroComply / {current?.section.label ?? 'Workspace'}
+              C.A.R.E / {current?.section.label ?? 'Workspace'}
             </Typography>
             <Typography fontWeight={700} noWrap>{current?.text ?? 'Workspace'}</Typography>
           </Box>
@@ -275,7 +275,7 @@ export default function AppLayout() {
         }}
       >
         <ChatOutlined sx={{ mr: 1 }} />
-        Ask AeroComply AI
+        Ask C.A.R.E AI
       </Fab>
 
       <Drawer

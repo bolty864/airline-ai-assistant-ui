@@ -1,5 +1,5 @@
 // Thin client for the AeroComply API. Base URL comes from VITE_API_BASE_URL.
-const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const BASE = (import.meta.env.VITE_API_BASE_URL || 'https://careapi.centralindia.cloudapp.azure.com').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(status, code, message) {
