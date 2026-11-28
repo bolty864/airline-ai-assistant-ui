@@ -35,7 +35,7 @@ function aggregate(impacts, listKey) {
 }
 
 export default function Knowledge() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['impacts']);
   const [tab, setTab] = useState(0);
 
   const policies = aggregate(ws.impacts, 'policies');

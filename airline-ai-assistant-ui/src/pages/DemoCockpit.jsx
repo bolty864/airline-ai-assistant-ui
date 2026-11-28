@@ -4,7 +4,7 @@ import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components
 import { useWorkspace, pendingAssets } from '../data/WorkspaceContext.jsx';
 
 export default function DemoCockpit() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents', 'health', 'obligations', 'gaps', 'impacts']);
   const h = ws.health;
 
   const criticalGaps = ws.gaps.filter((g) => ['HIGH', 'CRITICAL'].includes(g.risk_rating) && g.gap_type !== 'No Gap').length;

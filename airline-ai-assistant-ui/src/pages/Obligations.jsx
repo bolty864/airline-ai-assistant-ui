@@ -20,7 +20,7 @@ const columns = [
 ];
 
 export default function Obligations() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['obligations']);
   const [severity, setSeverity] = useState(SEVERITIES);
   const [selected, setSelected] = useState(null);
 

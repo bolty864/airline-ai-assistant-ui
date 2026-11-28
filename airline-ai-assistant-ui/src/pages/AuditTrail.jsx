@@ -10,7 +10,7 @@ const summarise = (details) => {
 };
 
 export default function AuditTrail() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['audit']);
   const [type, setType] = useState('All');
   const [selected, setSelected] = useState(null);
 

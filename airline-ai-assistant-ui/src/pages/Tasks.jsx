@@ -10,7 +10,7 @@ const COLUMNS = [
 ];
 
 export default function Tasks() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['tasks']);
   const [active, setActive] = useState(null);
 
   return (

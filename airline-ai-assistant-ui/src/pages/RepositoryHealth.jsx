@@ -8,7 +8,7 @@ import { api } from '../services/api.js';
 const STEPS = ['Remove stored file copy', 'Watchdog restores the file', 'Document remains registered'];
 
 export default function RepositoryHealth() {
-  const ws = useWorkspace();
+  const ws = useWorkspace(['documents', 'health', 'obligations']);
   const health = ws.health;
   const [docCode, setDocCode] = useState(null);
   const [phase, setPhase] = useState('idle'); // idle | deleting | scanning | done | error
