@@ -22,9 +22,7 @@ beautifulsoup4>=4.12
 lxml>=5.2
 pypdf>=4.3          # used by Agent 3 for enterprise PDFs
 openpyxl>=3.1        # used by Agent 9 for Excel discovery
-
-# Optional: DGCA crawler (JavaScript portal)
-#   pip install playwright && playwright install chromium
+playwright>=1.48     # required for the JavaScript-rendered DGCA circular listing
 
 # Tests
 pytest>=8.0

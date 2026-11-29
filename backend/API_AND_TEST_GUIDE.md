@@ -6,6 +6,8 @@ OpenAPI schema: `http://localhost:8000/openapi.json`
 
 Start the backend from `backend/` with `python run.py`. Unless marked optional, request and response bodies use JSON. IDs in paths are database IDs; `doc_code` is the regulatory document's external code. `GET /health` is a minimal process check (`{status, app}`); `GET /api/health` also checks configured dependencies.
 
+Install Python dependencies with `pip install -r requirements.txt`. The DGCA crawler also needs its Playwright browser binary; run `python -m playwright install chromium` once in the backend environment.
+
 ## Agents and responsibilities
 
 | Agent | Responsibility | Main input | Main outputs |
@@ -21,7 +23,7 @@ Start the backend from `backend/` with `python run.py`. Unless marked optional, 
 | 9 — Personal Data Discovery | Scan configured database, file and blob sources for personal-data indicators | Sources and bounded sample size | Scan report, findings and risk classifications |
 | 10 — Self-Healing Repository | Verify regulatory sources, enterprise repository files and published-knowledge embeddings | Registered source records and repository inventory | Health status, detected issues and recovery history |
 
-Regulatory crawl coverage is intentionally limited: public-page crawlers currently exist for DGCA and CERT-In. BCAS, ICAO, IATA and DPDP are reported as unsupported by the automated crawler; their restricted/client-rendered sources must not be treated as successfully monitored. Use Agent 1 ingest with an authorized, directly reachable official source URL for manual registration.
+Regulatory crawl coverage is source-specific: DGCA uses its public Air Transport Circular listing, and CERT-In follows its latest yearly advisory archive. IATA circulars and standards require member access; public pressroom releases are non-binding and are deliberately not ingested as compliance rules. BCAS, ICAO and DPDP remain unsupported by automated crawling; use Agent 1 ingest with an authorized, directly reachable official URL for manual registration.
 
 ## Database and configuration
 
@@ -44,6 +46,7 @@ Apply migrations in numeric order, once, before testing their corresponding APIs
 
 Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` (GPT-4o deployment), and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (text-embedding-3-small deployment). Configure `AZURE_STORAGE_CONNECTION_STRING`, `REGULATORY_BLOB_CONTAINER=regulatory-docs`, and `BASE_BLOB_CONTAINER=knowledge-base`. Agent 3 combines the `knowledge-base` blob policies with `ENTERPRISE_LOCAL_PATH` (or its configured blob source for registers). There is no global authentication dependency on these APIs; Agent 6's development actor headers are placeholders, not identity verification.
 `GET /api/health` reports configured deployment names, not Azure availability. Confirm the deployment names exist in that Azure OpenAI resource. In particular, an Azure 404 saying “deployment ... does not exist” is a configuration/deployment problem, not an extraction result. `REGULATORY_CRAWL_ENABLED` defaults to true, but the scheduler waits `REGULATORY_CRAWL_INTERVAL_SECONDS` (default 86400) before its first scheduled crawl; use `POST /api/crawl/trigger` to crawl immediately.
+Provider API failures return HTTP 502 (`ai_deployment_not_found` for a missing Azure deployment, otherwise `ai_provider_error`) instead of an opaque HTTP 500.
 
 ## API reference
 
@@ -54,11 +57,12 @@ Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`
 | `GET /api/health` | None | `status`, database/blob connectivity, storage mode, watchdog state, configured LLM/embedding deployment names, timestamp; deployment availability is not probed |
 | `GET /api/documents` | Query: `regulator?`, `status?` | `{total, documents[]}`; each document includes metadata and `obligation_count` |
 | `GET /api/documents/{doc_code}/obligations` | Path: `doc_code` | Document status and `obligations[]` |
+| `DELETE /api/documents/{doc_code}` | Path: `doc_code` | Permanently deletes the regulatory document and blob; database cascades remove linked obligations, mappings and gap assessments. The audit event is retained. |
 | `GET /api/audit-logs` | Query: `limit` (1–200, default 20), `doc_code?` | `{logs[]}` with event type, document code, details and timestamp |
 | `POST /api/ingest` | JSON: `doc_code`, `filename`, `regulator`, `title`, `source_url`, `wait` (default false) | Registered/updated/unchanged event, document ID, content hash and format. `wait=true` returns extraction results after pipeline execution; otherwise extraction is scheduled. |
-| `POST /api/crawl/trigger` | JSON: `regulators[]` (default all six named regulators), `max_items` (1–20, default 2) | Crawl targets, unsupported regulators, processed count and per-regulator ingest results; only DGCA/CERT-In have public crawlers |
+| `POST /api/crawl/trigger` | JSON: `regulators[]` (default all six named regulators), `max_items` (1–20, default 2) | Crawl targets, unsupported regulators, processed count and per-regulator ingest results; DGCA/CERT-In ingest public regulatory sources; IATA reports that no public circular is available rather than ingesting news |
 | `POST /api/watchdog/scan` | None | Integrity scan counts and per-document heal actions |
-| `POST /api/demo/simulate-delete` | JSON: `doc_code` | Deletes only the demo blob; it deliberately retains the database document record so Agent 1's watchdog can restore the blob |
+| `POST /api/demo/simulate-delete` | JSON: `doc_code` | Deletes only the demo blob; it deliberately retains the database document record so Agent 1's watchdog can restore the blob. Use `DELETE /api/documents/{doc_code}` for permanent deletion. |
 
 Example ingest:
 
@@ -80,10 +84,10 @@ Trigger a crawl immediately (the periodic job is delayed by its configured inter
 ```bash
 curl -X POST "http://localhost:8000/api/crawl/trigger" \
   -H "Content-Type: application/json" \
-  -d '{"regulators":["DGCA","CERT-IN","BCAS"],"max_items":1}'
+  -d '{"regulators":["DGCA","CERT-IN","IATA","BCAS"],"max_items":1}'
 ```
 
-Expect DGCA/CERT-In results and BCAS in `not_supported`; `total_processed` counts only successful `NEW_DOC`, `DOC_UPDATED` or `DOC_UNCHANGED` ingests.
+Expect DGCA/CERT-In results, IATA's `NO_PUBLIC_DOCUMENTS` result, and BCAS in `not_supported`; `total_processed` counts only successful `NEW_DOC`, `DOC_UPDATED` or `DOC_UNCHANGED` ingests.
 
 ### Agent 2 — Obligation Extraction (`/api/obligations`)
 
@@ -254,14 +258,14 @@ Issue types include `MISSING`, `CORRUPTED`, `MODIFIED`, `SOURCE_UNAVAILABLE`, an
 2. **Start and check the service:** run `python run.py`; call `GET /api/health`. Confirm database/blob connectivity and the deployment names. Then make a low-cost model-backed test request to verify the configured Azure deployments; health itself does not test deployment availability.
 3. **Load Agent 3 reference data:** call `POST /api/mapping/ingest` so policies, controls and systems are searchable before mapping.
    The bundled `AeroComply_Airline_Compliance_Policy_v1_APPROVED.md` and demo registers are test-only fixtures, not an actual carrier policy.
-4. **Exercise Agent 1 immediately:** call `POST /api/crawl/trigger` for `DGCA` and `CERT-IN`; check `unsupported_regulators`, `processed`, and each result. A `FAILED` result must not be counted as processed. Check BCAS/ICAO/IATA/DPDP are explicitly reported unsupported. Or register a reachable official source with `POST /api/ingest` and `wait=true`; verify documents, obligations and audit logs.
+4. **Exercise Agent 1 immediately:** call `POST /api/crawl/trigger` for `DGCA`, `CERT-IN`, and `IATA`; check `not_supported`, `total_processed`, and each result. DGCA and CERT-In should ingest public documents; IATA should report `NO_PUBLIC_DOCUMENTS` because its circulars are member-restricted. A `FAILED` result must not be counted as processed. BCAS/ICAO/DPDP remain unsupported. Or register a reachable official source with `POST /api/ingest` and `wait=true`; verify documents, obligations and audit logs.
 5. **Verify Agents 2–4:** inspect extraction output; if not automatically run, call extraction, mapping, then gap analysis in order. Check `GET /api/mapping/impact/{doc_code}` and `GET /api/gaps/{document_id}`. Validate Azure deployment configuration before treating an extraction failure as an agent logic failure.
 6. **Verify Agent 5:** choose an obligation with an identified gap and a mapped active policy; post to `/api/policy-drafts/{document_id}` with its `obligation_id` and an ISO `effective_date`. Confirm response `version_status: DRAFT`, source citations, and corresponding Agent 7 version. If prerequisites fail, resolve the returned 404/409 rather than bypassing them. Impact analysis is an additional workflow at `/api/impact-analysis/{document_id}`, not Agent 5 policy drafting.
 7. **Review and publish through Agents 6–7:** create/start/approve the draft's `KNOWLEDGE_VERSION` review using headers `X-Actor: officer-1` and `X-Actor-Role: COMPLIANCE_OFFICER`; then publish its version ID through Agent 7. Confirm history and semantic search. A draft cannot be published without approval.
    To make the baseline company policy available to Copilot, open the UI's `/drafts` page, select the indexed policy, import it, review the displayed text, submit it to Agent 6, start the officer review, approve with remarks, and publish via Agent 7. This approval UI uses demo identity headers; replace them with authenticated identities before production.
 8. **Test Agent 8 last:** call `/api/copilot/search` to verify eligible evidence is indexed, then `/api/copilot/chat`. Try an unrelated or unsupported question and a question with no matching published evidence; chat should return the no-evidence message. Search with no matches should return `{results: []}`.
 9. **Test Agent 9:** scan only disposable/authorized data with `POST /api/data-discovery/scan`; inspect `/api/data-discovery/findings`, `/reports`, and `/dashboard`.
-10. **Test Agent 10:** call `POST /api/self-healing/scan`; inspect `/api/self-healing/status` and `/api/self-healing/recovery-history`. To verify Agent 1 blob restoration, delete a development blob through `/api/demo/simulate-delete`, confirm the database document remains, then call `/api/watchdog/scan` or wait for its scan. This demo is not permanent document deletion.
+10. **Test Agent 10:** call `POST /api/self-healing/scan`; inspect `/api/self-healing/status` and `/api/self-healing/recovery-history`. To verify Agent 1 blob restoration, delete a development blob through `/api/demo/simulate-delete`, confirm the database document remains, then call `/api/watchdog/scan` or wait for its scan. For permanent deletion, use `DELETE /api/documents/{doc_code}` and confirm it disappears from `GET /api/documents`; this also removes linked obligations and related cascaded records.
 11. **Check operations:** inspect `GET /api/audit-logs`, Agent 6 audit verification, and service logs for crawl/extraction errors.
 
 Do not treat Agent 1–5 lifecycle records as Copilot knowledge automatically: Agent 7 version creation/publication is a separate step, and Copilot intentionally searches only the governed published-version index.

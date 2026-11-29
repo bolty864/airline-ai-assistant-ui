@@ -64,8 +64,14 @@ export const api = {
   listDocuments: () => request('/api/documents'),
   documentObligations: (docCode) => request(`/api/documents/${encodeURIComponent(docCode)}/obligations`),
   extractObligations: (documentId) => request(`/api/obligations/extract/${documentId}?run_in_background=true`, { method: 'POST' }),
+  extractObligationsSync: (documentId, force = false) =>
+    request(`/api/obligations/extract/${documentId}${query({ force, run_in_background: false })}`, { method: 'POST' }),
   auditLogs: (limit = 100, docCode) => request(`/api/audit-logs${query({ limit, doc_code: docCode })}`),
   mappingImpact: (docCode) => request(`/api/mapping/impact/${encodeURIComponent(docCode)}`),
+  mapDocument: (docCode) => request(`/api/mapping/map/document/${encodeURIComponent(docCode)}`, { method: 'POST' }),
+  ingestEnterpriseRepository: () => request('/api/mapping/ingest', { method: 'POST' }),
+  analyzeGaps: (documentId, force = false) =>
+    request(`/api/gaps/analyze/${documentId}${query({ force, run_in_background: false })}`, { method: 'POST' }),
   reviewMapping: (mappingId, reviewStatus) =>
     request(`/api/mapping/mappings/${mappingId}`, { method: 'PATCH', body: { review_status: reviewStatus } }),
   gaps: (documentId) => request(`/api/gaps/${documentId}`),

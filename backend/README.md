@@ -17,6 +17,7 @@ Agents 6–10 provide human review, knowledge governance, grounded compliance Q&
 ```bash
 cd backend
 pip install -r requirements.txt
+python -m playwright install chromium   # required for the DGCA circular crawler
 copy .env.example .env                 # Azure OpenAI, Postgres, Blob
 psql "$DATABASE_URL" -f sql/001_base_schema.sql                    # safe on the existing schema
 psql "$DATABASE_URL" -f sql/002_agent3_policy_control_mapping.sql  # REQUIRED (Agent 3 tables, mapping_status)
@@ -32,7 +33,7 @@ python run.py                        # http://localhost:8000/docs  (use run.py o
 ```
 Apply migrations only to a dedicated test database for development/API testing. Configure actual Azure OpenAI deployment names; `/api/health` shows configured names but does not check that Azure has those deployments.
 
-The Agent 1 crawler currently supports public DGCA and CERT-In pages. BCAS, ICAO, IATA and DPDP are reported as unsupported by automated crawling; do not treat them as monitored until an authorized public crawler is implemented. The periodic crawler waits 24 hours before its first scheduled run by default; `POST /api/crawl/trigger` runs immediately.
+Agent 1 crawls public DGCA Air Transport Circulars and CERT-In yearly advisory archives. IATA member circulars and standards are not public; its crawler reports that limitation and deliberately does not ingest non-binding press releases as compliance rules. BCAS, ICAO and DPDP are unsupported by automated crawling. The periodic crawler waits 24 hours before its first scheduled run by default; `POST /api/crawl/trigger` runs immediately.
 
 The repository includes a sandbox-only example policy and matching control/system registers in `sample_data/enterprise/`. It is explicitly not an approved airline policy; its sample retention value is illustrative only. Point `ENTERPRISE_LOCAL_PATH` at this directory and run `POST /api/mapping/ingest` to make the policy available for obligation mapping. To add it to Copilot RAG, import it from the Policy Drafts screen, review and approve it with Agent 6, then publish it with Agent 7. Only then can Agent 8 retrieve it. Replace the sample with approved company policy before production use.
 

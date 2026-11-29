@@ -26,6 +26,10 @@ class DocumentRepository:
         await self.session.flush()
         return doc
 
+    async def delete(self, doc: RegulatoryDocument) -> None:
+        await self.session.delete(doc)
+        await self.session.flush()
+
     async def list_with_counts(self, regulator: str | None = None, status: str | None = None) -> list[dict]:
         count = (
             select(func.count(ComplianceObligation.id))

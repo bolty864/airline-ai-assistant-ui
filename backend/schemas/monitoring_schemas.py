@@ -56,6 +56,13 @@ class DocumentList(BaseModel):
     documents: list[DocumentOut]
 
 
+class DocumentDeleteResponse(BaseModel):
+    document_id: int
+    doc_code: str
+    deleted_blob: bool
+    message: str
+
+
 class DocumentObligations(BaseModel):
     doc_code: str
     status: str | None

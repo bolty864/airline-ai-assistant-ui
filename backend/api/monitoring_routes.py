@@ -16,9 +16,9 @@ from agents.watchdog import run_scan
 from api.dependencies import get_monitoring_agent, get_pipeline_dep
 from database import get_session
 from repositories import AuditRepository, DocumentRepository, ObligationRepository
-from schemas import (AuditLogList, AuditLogOut, CrawlResponse, CrawlTriggerRequest, DocumentList, DocumentObligations,
-                     DocumentOut, HealthResponse, IngestRequest, IngestResponse, ObligationOut, ScanResult,
-                     SimulateDeleteRequest)
+from schemas import (AuditLogList, AuditLogOut, CrawlResponse, CrawlTriggerRequest, DocumentDeleteResponse,
+                     DocumentList, DocumentObligations, DocumentOut, HealthResponse, IngestRequest, IngestResponse,
+                     ObligationOut, ScanResult, SimulateDeleteRequest)
 from agents.regulatory_crawler import run_regulatory_crawl
 from settings import Settings, get_settings
 
@@ -75,6 +75,12 @@ async def get_document_obligations(doc_code: str, session: AsyncSession = Depend
     obs = await ObligationRepository(session).list_by_document(doc.id)
     return DocumentObligations(doc_code=doc.doc_code, status=doc.status, obligations_count=len(obs),
                                obligations=[ObligationOut.model_validate(o) for o in obs])
+
+
+@router.delete("/documents/{doc_code}", response_model=DocumentDeleteResponse)
+async def delete_document(doc_code: str, agent: RegulatoryMonitoringAgent = Depends(get_monitoring_agent)):
+    """Permanently remove a regulatory document, its blob, and cascade-linked obligation data."""
+    return await agent.delete_document(doc_code)
 
 
 @router.get("/audit-logs", response_model=AuditLogList)

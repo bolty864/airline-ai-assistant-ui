@@ -205,7 +205,28 @@ class RegulatoryMonitoringAgent:
             on_changed(doc_id, self.settings.self_heal_force_reextract, "self_heal")
         return HealAction(doc_code=doc_code, reason=reason, outcome="SELF_HEALED", source_changed=source_changed)
 
-    # ------------------------------------------------------------------ demo
+    # ------------------------------------------------------------------ deletion and demo helpers
+
+    async def delete_document(self, doc_code: str) -> dict:
+        doc = await self.documents.get_by_doc_code(doc_code)
+        if doc is None:
+            raise DocumentNotRegisteredError(f"Document '{doc_code}' not registered")
+
+        document_id, blob_path = doc.id, doc.blob_path
+        blob_deleted = await self.blob.delete(blob_path)
+        await self.audit.log("DOC_DELETED", doc_code, {
+            "document_id": document_id,
+            "blob_path": blob_path,
+            "blob_deleted": blob_deleted,
+        })
+        await self.documents.delete(doc)
+        await self.session.commit()
+        return {
+            "document_id": document_id,
+            "doc_code": doc_code,
+            "deleted_blob": blob_deleted,
+            "message": "Regulatory document and its obligation records were deleted.",
+        }
 
     async def simulate_delete(self, doc_code: str) -> dict:
         doc = await self.documents.get_by_doc_code(doc_code)

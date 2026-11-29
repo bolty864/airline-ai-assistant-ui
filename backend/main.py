@@ -22,6 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from openai import APIError
 
 import providers
 from agents.errors import (DocumentNotFoundError, DocumentNotReadyError, EnterpriseRepositoryEmptyError,
@@ -134,6 +135,27 @@ async def _self_healing_error(_: Request, exc: SelfHealingError):
 @app.exception_handler(DataDiscoveryScanInProgressError)
 async def _data_discovery_scan_in_progress(_: Request, exc: DataDiscoveryScanInProgressError):
     return JSONResponse(status_code=409, content={"error": "scan_in_progress", "detail": str(exc)})
+
+
+@app.exception_handler(APIError)
+async def _ai_provider_error(_: Request, exc: APIError):
+    deployment_missing = getattr(exc, "code", None) == "DeploymentNotFound"
+    code = "ai_deployment_not_found" if deployment_missing else "ai_provider_error"
+    detail = (
+        "The configured Azure OpenAI deployment was not found. Verify the deployment names in this resource."
+        if deployment_missing else
+        f"Azure OpenAI request failed ({type(exc).__name__})."
+    )
+    log.error("Azure OpenAI request failed", extra={
+        "error": code,
+        "provider_status": getattr(exc, "status_code", None),
+        "provider_code": getattr(exc, "code", None),
+    })
+    return JSONResponse(status_code=502, content={
+        "error": code,
+        "detail": detail,
+        "provider_status": getattr(exc, "status_code", None),
+    })
 
 
 def _error(status: int, code: str, exc: Exception) -> JSONResponse:

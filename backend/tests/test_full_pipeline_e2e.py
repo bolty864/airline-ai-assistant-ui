@@ -181,4 +181,13 @@ async def _run():
         assert (await c.post("/api/ingest", json=bad)).json()["error"] == "source_unreachable"
         assert (await c.post("/api/ingest", json={**body, "source_url": "file:///etc/passwd"})).status_code == 400
 
+        # ---- permanent document deletion is distinct from the self-healing demo
+        deleted = await c.delete(f"/api/documents/{DOC}")
+        assert deleted.status_code == 200 and deleted.json()["deleted_blob"] is True
+        assert deleted.json()["doc_code"] == DOC and not blob_file.exists()
+        remaining_codes = {item["doc_code"] for item in (await c.get("/api/documents")).json()["documents"]}
+        assert DOC not in remaining_codes
+        assert (await c.get(f"/api/documents/{DOC}/obligations")).status_code == 404
+        assert (await c.delete("/api/documents/NOPE")).status_code == 404
+
     providers.reset()

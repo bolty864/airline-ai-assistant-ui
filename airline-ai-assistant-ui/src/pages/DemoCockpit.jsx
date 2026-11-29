@@ -1,12 +1,41 @@
-import { useEffect, useState } from 'react';
-import { Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Alert, Box, Button, Chip, LinearProgress, Stack, Typography } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components/common.jsx';
-import { useWorkspace, pendingAssets } from '../data/WorkspaceContext.jsx';
+import { pendingAssets, useWorkspace } from '../data/WorkspaceContext.jsx';
+import { api } from '../services/api.js';
+
+const STEPS = [
+  'Verify company knowledge base',
+  'Select an official CERT-In document',
+  'Index company policies',
+  'Extract obligations',
+  'Map obligations to policies and controls',
+  'Run gap analysis',
+  'Save a policy draft',
+];
+
+function isOfficialCertIn(document) {
+  if ((document.regulator ?? '').toUpperCase() !== 'CERT-IN') return false;
+  try {
+    const host = new URL(document.source_url).hostname.toLowerCase();
+    return host === 'cert-in.org.in' || host.endsWith('.cert-in.org.in');
+  } catch {
+    return false;
+  }
+}
+
+function localDate() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
 
 export default function DemoCockpit() {
   const ws = useWorkspace(['documents', 'health', 'obligations', 'gaps', 'impacts']);
+  const navigate = useNavigate();
   const h = ws.health;
-
   const criticalGaps = ws.gaps.filter((g) => ['HIGH', 'CRITICAL'].includes(g.risk_rating) && g.gap_type !== 'No Gap').length;
   const published = ws.documents.filter((d) => /publish/i.test(d.status ?? '')).length;
   const pending = pendingAssets(ws.impacts).length;
@@ -20,37 +49,194 @@ export default function DemoCockpit() {
     `${published} published`,
   ];
 
-  const agents = [
-    { name: 'Monitoring agent', status: h ? 'Healthy' : 'ERROR' },
-    { name: 'Extraction agent', status: ws.obligations.length ? 'Healthy' : 'Processing' },
-    { name: 'Mapping agent', status: ws.impacts.length ? 'Healthy' : 'Running' },
-    { name: 'Gap agent', status: ws.gaps.length ? 'Healthy' : 'Running' },
-    { name: 'Repository agent', status: h?.watchdog_active ? 'Self-Healing' : 'Healthy' },
-  ];
-
-  // 0 = idle; 1..n = workflow steps lit so far (visual only)
+  const [running, setRunning] = useState(false);
   const [step, setStep] = useState(0);
-  const total = workflow.length;
-  const running = step > 0 && step < total;
+  const [phase, setPhase] = useState('');
+  const [message, setMessage] = useState(null);
+  const [summary, setSummary] = useState(null);
 
-  useEffect(() => {
-    if (!running) return undefined;
-    const t = setTimeout(() => setStep((s) => s + 1), 1000);
-    return () => clearTimeout(t);
-  }, [running, step]);
+  const runLiveWorkflow = async () => {
+    setRunning(true);
+    setStep(0);
+    setPhase('');
+    setMessage(null);
+    setSummary(null);
+    let targetDocument = null;
+    let repositoryError = null;
+    let obligationsCount = 0;
+    let mappedCount = 0;
+    let gapsCount = 0;
+
+    const startStep = (index) => {
+      setStep(index);
+      setPhase(STEPS[index]);
+    };
+
+    try {
+      startStep(0);
+      const companyPolicy = await api.knowledgeBaseDocument();
+      if (!companyPolicy.sha256 || !companyPolicy.content) {
+        throw new Error('The approved company knowledge-base document is empty or unavailable.');
+      }
+
+      startStep(1);
+      let docs = (await api.listDocuments()).documents ?? [];
+      let certInDocuments = docs.filter(isOfficialCertIn);
+      if (certInDocuments.length === 0) {
+        const crawl = await api.triggerCrawl(['CERT-IN'], 1);
+        const crawlResults = crawl.ingested_documents?.['CERT-IN'] ?? [];
+        if (!crawlResults.some((item) => ['NEW_DOC', 'DOC_UPDATED', 'DOC_UNCHANGED'].includes(item.event))) {
+          const failure = crawlResults.find((item) => item.error)?.error;
+          throw new Error(failure || 'Agent 1 found no public CERT-In document to analyze.');
+        }
+        docs = (await api.listDocuments()).documents ?? [];
+        certInDocuments = docs.filter(isOfficialCertIn);
+      }
+
+      targetDocument = certInDocuments.sort(
+        (left, right) => new Date(right.updated_at ?? 0) - new Date(left.updated_at ?? 0),
+      )[0];
+      if (!targetDocument) {
+        throw new Error('No active document from the official CERT-In domain is available.');
+      }
+
+      startStep(2);
+      try {
+        const indexed = await api.ingestEnterpriseRepository();
+        const code = 'CARE_AIRLINES_ENTERPRISE_POLICY_KNOWLEDGE_BASE';
+        const indexedCodes = [...(indexed.indexed ?? []), ...(indexed.unchanged ?? [])];
+        const failure = (indexed.failed ?? []).find((item) => item.path?.includes('CARE Airlines Enterprise Policy'));
+        if (!indexedCodes.includes(code)) {
+          throw new Error(failure?.error || 'Agent 3 did not index the CARE Airlines policy document.');
+        }
+      } catch (error) {
+        repositoryError = error;
+      }
+
+      startStep(3);
+      let extraction;
+      try {
+        extraction = await api.extractObligationsSync(targetDocument.id, targetDocument.obligation_count === 0);
+      } catch (error) {
+        const repositoryFailure = repositoryError
+          ? ` Agent 3 policy indexing also failed: ${repositoryError.message}`
+          : '';
+        throw new Error(`Agent 2 extraction failed: ${error.message}.${repositoryFailure}`);
+      }
+      const obligationData = await api.documentObligations(targetDocument.doc_code);
+      obligationsCount = obligationData.obligations?.length ?? extraction.obligations_extracted ?? 0;
+      if (obligationsCount === 0) {
+        throw new Error(`Agent 2 returned ${extraction.status} with no obligations for ${targetDocument.doc_code}.`);
+      }
+      if (repositoryError) {
+        throw new Error(
+          `Agent 2 saved ${obligationsCount} obligations, but Agent 3 policy indexing failed: ${repositoryError.message}`,
+        );
+      }
+
+      startStep(4);
+      await api.mapDocument(targetDocument.doc_code);
+      const impacts = await api.mappingImpact(targetDocument.doc_code);
+      mappedCount = impacts.filter((item) =>
+        (item.policies?.length ?? 0) + (item.controls?.length ?? 0) + (item.systems?.length ?? 0) > 0,
+      ).length;
+
+      startStep(5);
+      const analysis = await api.analyzeGaps(targetDocument.id, true);
+      const report = analysis.assessments ? analysis : await api.gaps(targetDocument.id);
+      const assessments = report.assessments ?? [];
+      gapsCount = assessments.filter((item) =>
+        !['no gap', 'compliant'].includes((item.gap_type ?? '').trim().toLowerCase()),
+      ).length;
+      setSummary({
+        source: targetDocument.title,
+        docCode: targetDocument.doc_code,
+        obligations: obligationsCount,
+        mapped: mappedCount,
+        gaps: gapsCount,
+        draftId: null,
+        draftVersion: null,
+      });
+
+      const gap = assessments.find((item) =>
+        !['no gap', 'compliant'].includes((item.gap_type ?? '').trim().toLowerCase()),
+      );
+      if (!gap) {
+        setStep(STEPS.length);
+        setMessage({
+          severity: 'success',
+          text: 'Regulatory analysis completed. No policy gap was identified, so Agent 5 correctly created no draft.',
+        });
+        return;
+      }
+
+      const impact = impacts.find((item) => item.obligation_id === gap.obligation_id);
+      const mappedPolicy = impact?.policies?.find((item) => item.code)?.code?.split('#')[0];
+      if (!mappedPolicy) {
+        setStep(STEPS.length);
+        setMessage({
+          severity: 'warning',
+          text: `Agent 4 saved ${gapsCount} gap(s), but Agent 3 found no mapped policy for this obligation; no draft was generated.`,
+        });
+        return;
+      }
+
+      startStep(6);
+      const draft = await api.generatePolicyDraft(targetDocument.id, {
+        obligation_id: gap.obligation_id,
+        policy_doc_code: mappedPolicy,
+        effective_date: localDate(),
+      });
+      setSummary((current) => ({
+        ...current,
+        draftId: draft.version_id,
+        draftVersion: draft.version,
+      }));
+      setStep(STEPS.length);
+      setMessage({
+        severity: 'success',
+        text: `Live workflow complete. Agent 5 saved draft ${draft.version} (version ${draft.version_id}); it remains pending human review.`,
+      });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message || 'The live workflow failed.' });
+    } finally {
+      ws.reload();
+      setRunning(false);
+    }
+  };
 
   return (
     <>
       <PageHeader
         eyebrow="Demo mode"
         title="Executive cockpit"
-        subtitle="Live figures from the API, for the demo"
+        subtitle="Run a real CERT-In → company policy → obligations → mappings → gap → draft workflow"
         actions={
-          <Button variant="contained" onClick={() => setStep(1)} disabled={running || ws.loading}>
-            Play live workflow
+          <Button variant="contained" onClick={runLiveWorkflow} disabled={running || ws.loading}>
+            {running ? 'Running agents…' : 'Play live workflow'}
           </Button>
         }
       />
+
+      {message && <Alert severity={message.severity} sx={{ mb: 2 }}>{message.text}</Alert>}
+      {running && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {phase}
+          <LinearProgress variant="determinate" value={(step / STEPS.length) * 100} sx={{ mt: 1 }} />
+        </Alert>
+      )}
+      {summary && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          Source: {summary.source} ({summary.docCode}) · {summary.obligations} obligations · {summary.mapped} mapped ·
+          {' '}{summary.gaps} gaps
+          {summary.draftId ? ` · saved draft ${summary.draftVersion} (ID ${summary.draftId})` : ''}
+          {summary.draftId && (
+            <Button size="small" sx={{ ml: 1 }} onClick={() => navigate('/drafts')}>
+              Open drafts
+            </Button>
+          )}
+        </Alert>
+      )}
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(5, 1fr)' }, gap: 2, mb: 2 }}>
@@ -64,10 +250,25 @@ export default function DemoCockpit() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' }, gap: 2, mb: 2 }}>
           <Panel title="Agent status">
             <Stack spacing={1.5}>
-              {agents.map((a) => (
-                <Stack key={a.name} direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="body2">{a.name}</Typography>
-                  <StatusChip value={a.status} />
+              {[
+                { name: 'Monitoring agent', status: h ? 'Healthy' : 'ERROR' },
+                {
+                  name: 'Extraction agent',
+                  status: ws.obligations.length ? 'Healthy' : running && step === 3 ? 'Running' : 'No data',
+                },
+                {
+                  name: 'Mapping agent',
+                  status: ws.impacts.length ? 'Healthy' : running && step === 4 ? 'Running' : 'No data',
+                },
+                {
+                  name: 'Gap agent',
+                  status: ws.gaps.length ? 'Healthy' : running && step === 5 ? 'Running' : 'No data',
+                },
+                { name: 'Repository agent', status: h?.watchdog_active ? 'Self-Healing' : 'Healthy' },
+              ].map((agent) => (
+                <Stack key={agent.name} direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="body2">{agent.name}</Typography>
+                  <StatusChip value={agent.status} />
                 </Stack>
               ))}
             </Stack>
@@ -75,21 +276,17 @@ export default function DemoCockpit() {
 
           <Panel title="Live workflow">
             <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center">
-              {workflow.map((label, i) => (
+              {workflow.map((label, index) => (
                 <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip
-                    label={label}
-                    color={step > i ? 'success' : 'default'}
-                    variant={step > i ? 'filled' : 'outlined'}
-                  />
-                  {i < total - 1 && <Typography color="text.secondary">→</Typography>}
+                  <Chip label={label} variant="outlined" />
+                  {index < workflow.length - 1 && <Typography color="text.secondary">→</Typography>}
                 </Box>
               ))}
             </Stack>
             <Typography variant="caption" color="text.secondary" display="block" mt={2}>
-              {step === 0 && 'Press "Play live workflow" to step through the chain.'}
-              {step > 0 && step < total && 'Running…'}
-              {step >= total && 'Workflow complete. Figures above are from the API.'}
+              {running ? phase : step === 0
+                ? 'Counts reflect API data. “Play live workflow” executes the connected agents.'
+                : 'Workflow run finished; use the result message above for its outcome.'}
             </Typography>
           </Panel>
         </Box>
