@@ -1,15 +1,16 @@
 """AeroComply AI backend.
 
-Agent 1  Regulatory Monitoring & Self-Healing   /api/ingest, /api/documents, /api/watchdog, /api/crawl ...
+Agent 1  Regulatory Monitoring                  /api/ingest, /api/documents, /api/watchdog, /api/crawl ...
 Agent 2  Obligation Extraction                  /api/obligations/...
 Agent 3  Policy & Control Mapping               /api/mapping/...
 Agent 4  Compliance Gap Assessment              /api/gaps/...
-Agent 5  Regulatory Change Impact & Remediation /api/impact-analysis/..., /api/remediation-tasks/...
+Agent 5  Policy Drafting                         /api/policy-drafts/...
+Supplemental change impact & remediation         /api/impact-analysis/...
 Agent 6  Compliance Officer Review               /api/reviews/...
 Agent 7  Knowledge Base Governance               /api/governance/...
 Agent 8  Compliance Copilot                      /api/copilot/...
-Agent 9  Self-Healing Repository                  /api/self-healing/...
-Agent 10 Personal Data Discovery                   /api/data-discovery/...
+Agent 9  Personal Data Discovery                   /api/data-discovery/...
+Agent 10 Self-Healing Repository                   /api/self-healing/...
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from agents.errors import (DocumentNotFoundError, DocumentNotReadyError, Enterpr
                            InvalidComparisonError)
 from agents.obligation_extraction_agent import ExtractionError
 from agents.pipeline import get_pipeline
+from agents.regulatory_crawler import regulatory_crawl_loop
 from agents.policy_mapping.api import router as mapping_router
 from agents.regulatory_monitoring_agent import DocumentNotRegisteredError
 from agents.review_errors import register_review_exception_handlers
@@ -39,6 +41,7 @@ from api.self_healing_routes import router as self_healing_router
 from api.data_discovery_routes import router as data_discovery_router
 from api.gap_routes import router as gap_router
 from api.impact_routes import router as impact_router
+from api.policy_drafting_routes import router as policy_drafting_router
 from api.monitoring_routes import router as monitoring_router
 from api.obligation_routes import router as obligation_router
 from api.review_routes import router as review_router
@@ -73,6 +76,8 @@ async def lifespan(app: FastAPI):
     tasks.append(asyncio.create_task(knowledge_governance_loop()))
     if settings.self_healing_repository_enabled:
         tasks.append(asyncio.create_task(repository_self_healing_loop()))
+    if settings.regulatory_crawl_enabled:
+        tasks.append(asyncio.create_task(regulatory_crawl_loop()))
     log.info("Backend started", extra={"watchdog": settings.watchdog_enabled,
                                        "agent3_worker": settings.agent3_worker_enabled})
     yield
@@ -99,6 +104,7 @@ app.include_router(obligation_router)
 app.include_router(mapping_router)
 app.include_router(gap_router)
 app.include_router(impact_router)
+app.include_router(policy_drafting_router)
 app.include_router(review_router)
 register_review_exception_handlers(app)
 app.include_router(governance_router)

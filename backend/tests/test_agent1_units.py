@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+from types import SimpleNamespace
+
 from agents.regulatory_monitoring_agent import RegulatoryMonitoringAgent, bump_version
+from api.monitoring_routes import health_check
 from services.parser_factory import ParserFactory
 from services.scrapers import sanitize_doc_code
+from settings import Settings
 
 
 def test_doc_code_is_unique_per_url():
@@ -19,3 +24,30 @@ def test_format_from_content_not_extension():
     assert ParserFactory.detect_format("car.pdf", b"<!DOCTYPE html><html>error</html>") == "html"
     assert RegulatoryMonitoringAgent._filename("CAR 3/IV.pdf", "html") == "IV.html"
     assert RegulatoryMonitoringAgent._filename("DGCA CAR v2.pdf", "pdf") == "DGCA_CAR_v2.pdf"
+
+
+def test_health_reports_configured_deployment_names(monkeypatch):
+    class Session:
+        async def execute(self, _query):
+            return None
+
+    class BlobService:
+        async def healthy(self):
+            return True
+
+    monkeypatch.setattr("api.monitoring_routes.providers.blob_service", lambda: BlobService())
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+    settings = Settings(
+        azure_openai_endpoint="https://example.openai.azure.com/",
+        azure_openai_key="test-key",
+        azure_openai_deployment="airline-gpt-deployment",
+        azure_openai_embedding_deployment="airline-embedding-deployment",
+        local_storage_root="test-blobs",
+    )
+
+    result = asyncio.run(health_check(request, Session(), settings))
+
+    assert result.llm_configured
+    assert result.embedding_configured
+    assert result.llm_deployment == "airline-gpt-deployment"
+    assert result.embedding_deployment == "airline-embedding-deployment"

@@ -13,7 +13,7 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 ### `GET /api/health` - Health Check
 - **Path/query/header parameters:** none
 - **Request body:** none
-- **Responses:** 200 application/json HealthResponse (status*: string; database_connected*: boolean; blob_storage_connected*: boolean; storage_mode*: string; watchdog_active*: boolean; watchdog_interval_seconds*: integer; llm_configured*: boolean; timestamp*: date-time)
+- **Responses:** 200 application/json HealthResponse (status*: string; database_connected*: boolean; blob_storage_connected*: boolean; storage_mode*: string; watchdog_active*: boolean; watchdog_interval_seconds*: integer; llm_configured*: boolean; embedding_configured*: boolean; llm_deployment*: string; embedding_deployment*: string; timestamp*: date-time). Deployment presence is reported; Azure availability is not probed.
 
 ### `GET /api/documents` - List Documents
 - **Path/query/header parameters:** query `regulator` (string | null, optional); query `status` (string | null, optional)
@@ -39,6 +39,7 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Path/query/header parameters:** none
 - **Request body:** required application/json CrawlTriggerRequest (regulators: array[string]; max_items: integer)
 - **Responses:** 200 application/json CrawlResponse (message*: string; targets*: array[string]; not_supported: array[string]; total_processed*: integer; ingested_documents*: object); 422 application/json HTTPValidationError (detail: array[ValidationError])
+- Automated public crawlers currently exist only for DGCA and CERT-In; other requested regulators are reported as unsupported.
 
 ### `POST /api/watchdog/scan` - Force Watchdog Scan
 - **Path/query/header parameters:** none
@@ -50,6 +51,7 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Request body:** required application/json SimulateDeleteRequest (doc_code*: string)
 - **Responses:** 200 application/json schema not declared in OpenAPI; 422 application/json HTTPValidationError (detail: array[ValidationError])
 - **Runtime payload (response schema not declared):** Object: message, doc_code, deleted_blob, existed, note.
+- The demo deletes only the blob; the registered document remains so the watchdog can restore it.
 
 ## Agent 2 - Obligation Extraction
 
@@ -113,7 +115,15 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Request body:** none
 - **Responses:** 200 application/json GapReport (document_id*: integer; doc_code*: string; stats*: GapStats; assessments*: array[GapAssessmentOut]); 404: no response body; 422 application/json HTTPValidationError (detail: array[ValidationError])
 
-## Agent 5 - Impact Analysis
+## Agent 5 - Policy Drafting
+
+### `POST /api/policy-drafts/{document_id}` - Generate Policy Draft
+- **Path/query/header parameters:** path `document_id` (integer, required)
+- **Request body:** required application/json PolicyDraftRequest (obligation_id*: integer; policy_doc_code: string | null; effective_date*: date; expiry_date: date | null)
+- **Responses:** 201 application/json PolicyDraftOut (version_id*: integer; version*: string; version_status*: string; policy_doc_code*: string; policy_title*: string; source_document_id*: integer; obligation_id*: integer; clause_ref: string | null; effective_date*: date; content*: object; sources*: array[object]; next_steps*: array[string]); 404/409/422/502 errors
+- Requires an active mapped policy and a non-compliant Agent 4 gap. The response is a draft knowledge version requiring Agent 6 approval and Agent 7 publication.
+
+## Supplemental - Impact Analysis
 
 ### `POST /api/impact-analysis/{document_id}` - Analyze Impact
 - **Path/query/header parameters:** path `document_id` (integer, required); query `force` (boolean, optional, default=False); query `run_in_background` (boolean, optional, default=False); query `compare_to_document_id` (integer | null, optional)
@@ -224,6 +234,21 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 
 ## Agent 7 - Knowledge Governance
 
+### `GET /api/governance/knowledge-base/document` - Get Company Knowledge-Base Document
+- **Path/query/header parameters:** none
+- **Request body:** none
+- **Responses:** 200 application/json KnowledgeBaseDocumentOut (filename*: string; container*: string; sha256*: string; content*: string); 404/503: error response
+
+### `GET /api/governance/knowledge-base/document/download` - Download Company Knowledge-Base DOCX
+- **Path/query/header parameters:** none
+- **Request body:** none
+- **Responses:** 200 application/vnd.openxmlformats-officedocument.wordprocessingml.document; 404/503: error response
+
+### `GET /api/governance/knowledge-base/drafts/{version_id}/download` - Download Staged Knowledge-Base Draft
+- **Path/query/header parameters:** path `version_id` (integer, required)
+- **Request body:** none
+- **Responses:** 200 application/vnd.openxmlformats-officedocument.wordprocessingml.document; 404/503: error response
+
 ### `POST /api/governance/version` - Create Governance Version
 - **Path/query/header parameters:** none
 - **Request body:** required application/json VersionCreateRequest (entity_type*: string; entity_id*: integer; version*: string; status: string; effective_date: date | null; expiry_date: date | null; previous_version_id: integer | null; approved_review_id: integer | null; content: object; search_text: string | null)
@@ -271,7 +296,29 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Request body:** required application/json CopilotSearchRequest (query*: string; entity_type: string | null; limit: integer)
 - **Responses:** 200 application/json CopilotSearchResponse (results*: array[CopilotSource]); 422 application/json HTTPValidationError (detail: array[ValidationError])
 
-## Agent 9 - Repository Self-Healing
+## Agent 9 - Personal Data Discovery
+
+### `POST /api/data-discovery/scan` - Scan Sources
+- **Path/query/header parameters:** none
+- **Request body:** required application/json DataDiscoveryScanRequest (sources: array[enum(POSTGRESQL, FILES, BLOB)]; sample_rows: integer)
+- **Responses:** 200 application/json DataDiscoveryScanOut (scan_id*: integer; status*: string; sources*: array[string]; summary*: object; started_at*: date-time; completed_at*: date-time | null); 422 application/json HTTPValidationError (detail: array[ValidationError])
+
+### `GET /api/data-discovery/reports` - Reports
+- **Path/query/header parameters:** query `limit` (integer, optional, default=100)
+- **Request body:** none
+- **Responses:** 200 application/json array[DataDiscoveryReportOut]; 422 application/json HTTPValidationError
+
+### `GET /api/data-discovery/findings` - Findings
+- **Path/query/header parameters:** query `scan_id`, `source`, `classification`, `risk`, and `limit` (optional)
+- **Request body:** none
+- **Responses:** 200 application/json array[DataDiscoveryFindingOut]; 422 application/json HTTPValidationError
+
+### `GET /api/data-discovery/dashboard` - Dashboard
+- **Path/query/header parameters:** none
+- **Request body:** none
+- **Responses:** 200 application/json DataDiscoveryDashboardOut
+
+## Agent 10 - Repository Self-Healing
 
 ### `POST /api/self-healing/scan` - Scan Repository
 - **Path/query/header parameters:** none
@@ -292,28 +339,6 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Path/query/header parameters:** path `document_id` (integer, required)
 - **Request body:** none
 - **Responses:** 200 application/json RestoreResultOut (document_id*: integer; issue_type*: string; detected_at*: date-time | null; recovery_status*: string; recovered_at*: date-time | null); 422 application/json HTTPValidationError (detail: array[ValidationError])
-
-## Agent 10 - Personal Data Discovery
-
-### `POST /api/data-discovery/scan` - Scan Sources
-- **Path/query/header parameters:** none
-- **Request body:** required application/json DataDiscoveryScanRequest (sources: array[enum(POSTGRESQL, FILES, BLOB)]; sample_rows: integer)
-- **Responses:** 200 application/json DataDiscoveryScanOut (scan_id*: integer; status*: string; sources*: array[string]; summary*: object; started_at*: date-time; completed_at*: date-time | null); 422 application/json HTTPValidationError (detail: array[ValidationError])
-
-### `GET /api/data-discovery/reports` - Reports
-- **Path/query/header parameters:** query `limit` (integer, optional, default=100)
-- **Request body:** none
-- **Responses:** 200 application/json array[DataDiscoveryReportOut]; 422 application/json HTTPValidationError (detail: array[ValidationError])
-
-### `GET /api/data-discovery/findings` - Findings
-- **Path/query/header parameters:** query `scan_id` (integer | null, optional); query `source` (string | null, optional); query `classification` (enum(Personal Data, Sensitive Personal Data, Regulatory Data) | null, optional); query `risk` (enum(LOW, MEDIUM, HIGH, CRITICAL) | null, optional); query `limit` (integer, optional, default=200)
-- **Request body:** none
-- **Responses:** 200 application/json array[DataDiscoveryFindingOut]; 422 application/json HTTPValidationError (detail: array[ValidationError])
-
-### `GET /api/data-discovery/dashboard` - Dashboard
-- **Path/query/header parameters:** none
-- **Request body:** none
-- **Responses:** 200 application/json DataDiscoveryDashboardOut (total_fields*: integer; by_classification*: object; by_risk*: object; latest_scan*: DataDiscoveryScanOut | null)
 
 ## Platform
 

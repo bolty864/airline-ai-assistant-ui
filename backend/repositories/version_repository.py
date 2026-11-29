@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.knowledge_version import KnowledgeVersion
@@ -49,6 +49,7 @@ class VersionRepository:
             KnowledgeVersion.version_status == "APPROVED",
             KnowledgeVersion.effective_date.is_not(None),
             KnowledgeVersion.effective_date <= today,
+            or_(KnowledgeVersion.expiry_date.is_(None), KnowledgeVersion.expiry_date >= today),
         ).order_by(KnowledgeVersion.effective_date, KnowledgeVersion.id))
         return (await self.session.execute(stmt)).scalars().all()
 

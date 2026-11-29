@@ -10,15 +10,18 @@ Start the backend from `backend/` with `python run.py`. Unless marked optional, 
 
 | Agent | Responsibility | Main input | Main outputs |
 |---|---|---|---|
-| 1 — Regulatory Monitoring | Ingest, crawl, version-check, store and self-heal source regulations | Regulator, source URL, document metadata | Registered documents, events, health and scan status |
+| 1 — Regulatory Monitoring | Ingest, crawl supported public sources, version-check and store source regulations | Regulator, source URL, document metadata | Registered documents, events, health and scan status |
 | 2 — Obligation Extraction | Extract mandatory clauses and obligations from a registered document | `document_id`, optional re-extraction/background flags | Obligations, extraction metrics and warnings |
 | 3 — Policy & Control Mapping | Index the enterprise repository and map obligations to policies, controls and systems | Enterprise files, `doc_code` or obligation IDs | Mappings, evidence, relevance and affected assets |
 | 4 — Gap Assessment | Assess policy/control coverage against obligations | `document_id`, optional force/background flags | Risk-rated gaps, coverage, recommendations and statistics |
-| 5 — Impact & Remediation | Compare regulation versions and derive affected controls/systems and tasks | `document_id`, optional comparison document | Change impacts, risk, remediation tasks |
+| 5 — Policy Drafting | Draft policy/SOP/control updates grounded in an assessed gap and mapped policy | `document_id`, `obligation_id`, optional mapped policy code | Agent 7 DRAFT knowledge version with citations |
 | 6 — Human Review | Queue, assign, approve, reject or request changes on AI-created records | Entity type/ID, reviewer decisions | Review state, lifecycle state, comments and audit trail |
 | 7 — Knowledge Governance | Version, publish, supersede, archive and roll back approved knowledge | Entity/version metadata and Agent 6 review ID | Published knowledge, publication history and archive records |
 | 8 — Compliance Copilot | Search and answer from effective, published Agent 7 knowledge | Compliance question or search query | Grounded answer, citations and retrieval confidence |
-| 9 — Self-Healing Repository | Verify regulatory sources, enterprise repository files and published-knowledge embeddings | Registered source records and repository inventory | Health status, detected issues and recovery history |
+| 9 — Personal Data Discovery | Scan configured database, file and blob sources for personal-data indicators | Sources and bounded sample size | Scan report, findings and risk classifications |
+| 10 — Self-Healing Repository | Verify regulatory sources, enterprise repository files and published-knowledge embeddings | Registered source records and repository inventory | Health status, detected issues and recovery history |
+
+Regulatory crawl coverage is intentionally limited: public-page crawlers currently exist for DGCA and CERT-In. BCAS, ICAO, IATA and DPDP are reported as unsupported by the automated crawler; their restricted/client-rendered sources must not be treated as successfully monitored. Use Agent 1 ingest with an authorized, directly reachable official source URL for manual registration.
 
 ## Database and configuration
 
@@ -34,10 +37,13 @@ The backend uses PostgreSQL through async SQLAlchemy (`DATABASE_URL`, with `POST
 | `sql/006_agent7_knowledge_governance.sql` | `knowledge_versions`, `publication_history`, `knowledge_archive` |
 | `sql/007_agent8_compliance_copilot.sql` | `knowledge_embeddings` with 1536-dimension pgvector embeddings |
 | `sql/008_agent9_repository_self_healing.sql` | `repository_health_status` and `repository_recovery_actions` |
+| `sql/009_agent10_data_discovery.sql` | Personal-data discovery scan/report/finding tables |
+| `sql/010_agent5_policy_drafting.sql` | Knowledge-version lifecycle/review support and policy-draft source index |
 
 Apply migrations in numeric order, once, before testing their corresponding APIs. Agent 8 requires migrations 005–007 and published Agent 7 versions linked to an Agent 6 review whose status is `APPROVED` or `PUBLISHED`. Its retrieval also checks effective/expiry dates and the embedding index's `published` flag.
 
-Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` (GPT-4o deployment), and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (text-embedding-3-small deployment). Configure storage settings for Agent 1 and `ENTERPRISE_SOURCE` / `ENTERPRISE_LOCAL_PATH` (or blob settings) for Agent 3. There is no global authentication dependency on these APIs; Agent 6's development actor headers are placeholders, not identity verification.
+Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` (GPT-4o deployment), and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (text-embedding-3-small deployment). Configure `AZURE_STORAGE_CONNECTION_STRING`, `REGULATORY_BLOB_CONTAINER=regulatory-docs`, and `BASE_BLOB_CONTAINER=knowledge-base`. Agent 3 combines the `knowledge-base` blob policies with `ENTERPRISE_LOCAL_PATH` (or its configured blob source for registers). There is no global authentication dependency on these APIs; Agent 6's development actor headers are placeholders, not identity verification.
+`GET /api/health` reports configured deployment names, not Azure availability. Confirm the deployment names exist in that Azure OpenAI resource. In particular, an Azure 404 saying “deployment ... does not exist” is a configuration/deployment problem, not an extraction result. `REGULATORY_CRAWL_ENABLED` defaults to true, but the scheduler waits `REGULATORY_CRAWL_INTERVAL_SECONDS` (default 86400) before its first scheduled crawl; use `POST /api/crawl/trigger` to crawl immediately.
 
 ## API reference
 
@@ -45,14 +51,14 @@ Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`
 
 | Method and path | Request parameters | Response / behavior |
 |---|---|---|
-| `GET /api/health` | None | `status`, database/blob connectivity, storage mode, watchdog state, LLM configured flag, timestamp |
+| `GET /api/health` | None | `status`, database/blob connectivity, storage mode, watchdog state, configured LLM/embedding deployment names, timestamp; deployment availability is not probed |
 | `GET /api/documents` | Query: `regulator?`, `status?` | `{total, documents[]}`; each document includes metadata and `obligation_count` |
 | `GET /api/documents/{doc_code}/obligations` | Path: `doc_code` | Document status and `obligations[]` |
 | `GET /api/audit-logs` | Query: `limit` (1–200, default 20), `doc_code?` | `{logs[]}` with event type, document code, details and timestamp |
 | `POST /api/ingest` | JSON: `doc_code`, `filename`, `regulator`, `title`, `source_url`, `wait` (default false) | Registered/updated/unchanged event, document ID, content hash and format. `wait=true` returns extraction results after pipeline execution; otherwise extraction is scheduled. |
-| `POST /api/crawl/trigger` | JSON: `regulators[]` (default `DGCA`, `CERT-IN`), `max_items` (1–20, default 2) | Crawl targets, unsupported regulators, processed count and per-regulator ingest results |
+| `POST /api/crawl/trigger` | JSON: `regulators[]` (default all six named regulators), `max_items` (1–20, default 2) | Crawl targets, unsupported regulators, processed count and per-regulator ingest results; only DGCA/CERT-In have public crawlers |
 | `POST /api/watchdog/scan` | None | Integrity scan counts and per-document heal actions |
-| `POST /api/demo/simulate-delete` | JSON: `doc_code` | Simulates a blob deletion when demo endpoints are enabled |
+| `POST /api/demo/simulate-delete` | JSON: `doc_code` | Deletes only the demo blob; it deliberately retains the database document record so Agent 1's watchdog can restore the blob |
 
 Example ingest:
 
@@ -68,6 +74,16 @@ Example ingest:
 ```
 
 `source_url` must be reachable and satisfy the configured source-host policy. The hidden `/api/demo/sources/{filename}` route is for offline development, not an OpenAPI endpoint.
+
+Trigger a crawl immediately (the periodic job is delayed by its configured interval):
+
+```bash
+curl -X POST "http://localhost:8000/api/crawl/trigger" \
+  -H "Content-Type: application/json" \
+  -d '{"regulators":["DGCA","CERT-IN","BCAS"],"max_items":1}'
+```
+
+Expect DGCA/CERT-In results and BCAS in `not_supported`; `total_processed` counts only successful `NEW_DOC`, `DOC_UPDATED` or `DOC_UNCHANGED` ingests.
 
 ### Agent 2 — Obligation Extraction (`/api/obligations`)
 
@@ -89,6 +105,8 @@ Extraction can automatically queue Agent 3 mapping when enabled in settings. A d
 | `GET /api/mapping/impact/{doc_code}` | Path: `doc_code` | Per obligation, returns matched `policies[]`, `controls[]`, and `systems[]`, including relevance and rationale |
 | `PATCH /api/mapping/mappings/{mapping_id}` | JSON: `review_status` = `PROPOSED`, `CONFIRMED`, or `REJECTED` | Mapping ID and updated review status |
 
+The repository includes a clearly labeled sandbox-only airline policy plus demo control/system registers under `sample_data/enterprise/`. With `ENTERPRISE_LOCAL_PATH=./sample_data/enterprise`, call `POST /api/mapping/ingest` to index them. The file's illustrative retention value is not a real airline requirement; do not use this fixture in production. The CARE Airlines policy DOCX is indexed from `knowledge-base/policies/`; draft DOCX files are stored separately under `knowledge-base/drafts/` and are not indexed as approved policies.
+
 ### Agent 4 — Compliance Gap Assessment (`/api/gaps`)
 
 | Method and path | Request parameters | Response / behavior |
@@ -98,7 +116,40 @@ Extraction can automatically queue Agent 3 mapping when enabled in settings. A d
 
 Assessments include `risk_rating`, `risk_score`, `coverage_score`, observation, recommendation, confidence and `needs_review`. Obligations whose mapping is pending are reported rather than assessed.
 
-### Agent 5 — Impact Analysis & Remediation
+### Agent 5 — Policy Drafting (`/api/policy-drafts`)
+
+| Method and path | Request parameters | Response / behavior |
+|---|---|---|
+| `POST /api/policy-drafts/{document_id}` | JSON: `obligation_id`, required `effective_date`, optional mapped `policy_doc_code`, `expiry_date` | HTTP 201 policy/SOP/control draft stored as a `DRAFT` Agent 7 knowledge version; returns source citations and review/publish next steps |
+
+Prerequisites: the obligation must belong to the document, be mapped to an active policy, and have a non-compliant Agent 4 gap. The draft is not official until Agent 6 approves its `KNOWLEDGE_VERSION` review and Agent 7 publishes it. The draft endpoint invokes the configured Azure OpenAI deployment.
+Agent 5 also writes a DOCX copy of the complete approved company policy, appending the proposed amendment and citations. It stores a `-draft-vMajor.Minor.docx` file under `knowledge-base/drafts/` and returns its file reference in `content.knowledge_base_document`. The approved DOCX is not modified during drafting or review.
+
+Example (replace IDs with values from the previous responses):
+
+```bash
+curl -X POST "http://localhost:8000/api/policy-drafts/123" \
+  -H "Content-Type: application/json" \
+  -d '{"obligation_id":456,"effective_date":"YYYY-MM-DD"}'
+```
+
+Use the returned `version_id` for the Agent 6/7 gate:
+
+```bash
+curl -X POST "http://localhost:8000/api/reviews/create" \
+  -H "Content-Type: application/json" -H "X-Actor: analyst-1" -H "X-Actor-Role: ANALYST" \
+  -d '{"entity_type":"KNOWLEDGE_VERSION","entity_id":789}'
+curl -X POST "http://localhost:8000/api/reviews/start/REVIEW_ID" \
+  -H "X-Actor: officer-1" -H "X-Actor-Role: COMPLIANCE_OFFICER"
+curl -X POST "http://localhost:8000/api/reviews/approve/REVIEW_ID" \
+  -H "Content-Type: application/json" -H "X-Actor: officer-1" -H "X-Actor-Role: COMPLIANCE_OFFICER" \
+  -d '{"remarks":"Reviewed against the cited obligation."}'
+curl -X POST "http://localhost:8000/api/governance/publish" \
+  -H "Content-Type: application/json" \
+  -d '{"version_id":789,"published_by":"officer-1"}'
+```
+
+### Supplemental — Change Impact & Remediation
 
 | Method and path | Request parameters | Response / behavior |
 |---|---|---|
@@ -133,12 +184,14 @@ For review actions, the API reads `X-Actor` and `X-Actor-Role` headers. Roles ar
 | `GET /api/reviews/{review_id}/audit/verify` | Path ID | Chain validity, entries checked and first broken entry ID |
 | `POST /api/reviews/sla-check` | Actor headers; senior role | Runs overdue escalation sweep |
 
-Review entities: `OBLIGATION`, `POLICY_MAPPING`, `GAP_ASSESSMENT`, `IMPACT_ANALYSIS`, `REMEDIATION`. The main response fields are review/entity IDs, status, assigned reviewer, due date, decision and publication fields, plus computed `overdue` where applicable.
+Review entities: `OBLIGATION`, `POLICY_MAPPING`, `GAP_ASSESSMENT`, `IMPACT_ANALYSIS`, `REMEDIATION`, and `KNOWLEDGE_VERSION`. The main response fields are review/entity IDs, status, assigned reviewer, due date, decision and publication fields, plus computed `overdue` where applicable.
 
 ### Agent 7 — Knowledge Governance (`/api/governance`)
 
 | Method and path | Request parameters | Response / behavior |
 |---|---|---|
+| `GET /api/governance/policies` | None | Active indexed enterprise policy documents and section counts |
+| `POST /api/governance/import-policy/{doc_code}` | JSON: `effective_date`, optional `expiry_date` | Copies the indexed policy into an Agent 7 `POLICY` knowledge version in `DRAFT`; repeated imports of unchanged text return the existing draft |
 | `POST /api/governance/version` | JSON: `entity_type`, `entity_id`, `version`, `status`, optional `effective_date`, `expiry_date`, `previous_version_id`, `approved_review_id`, `content`, `search_text` | HTTP 201 version metadata. New status must be `DRAFT`, `REVIEW` or `APPROVED`; entity types: `REGULATION`, `CLAUSE`, `OBLIGATION`, `CONTROL`, `POLICY`, `GUIDANCE`. |
 | `POST /api/governance/publish` | JSON: `version_id`, `published_by`, optional `remarks` | Publishes when effective; future-effective versions remain `APPROVED` and are scheduled. Existing published version is marked `SUPERSEDED`. Requires an approved Agent 6 review. |
 | `POST /api/governance/archive` | JSON: `version_id`, `archive_reason`, `archived_by` | Archive record; only superseded/obsolete versions can be archived |
@@ -146,8 +199,23 @@ Review entities: `OBLIGATION`, `POLICY_MAPPING`, `GAP_ASSESSMENT`, `IMPACT_ANALY
 | `GET /api/governance/history/{entityId}` | Path: entity ID; query: `entity_type?` | Publication/supersession/archive/rollback history |
 | `GET /api/governance/search` | Query: `q`, optional `entity_type`, `limit` (1–100, default 20) | Published version metadata with semantic score |
 | `GET /api/governance/version/{entityId}` | Path: entity ID; query: `entity_type?` | Version history, newest first |
+| `GET /api/governance/knowledge-base/document` | None | Approved company DOCX text preview, filename, blob container and SHA-256 |
+| `GET /api/governance/knowledge-base/document/download` | None | Downloads the approved DOCX |
+| `GET /api/governance/knowledge-base/drafts/{version_id}/download` | Agent 7 knowledge version ID | Downloads that version's staged `-draft` DOCX |
 
 Version responses contain `id`, entity/version identifiers, status, effective/expiry dates, previous version, publisher and timestamps. `content` is stored in the database but is not included in this response model.
+
+When Agent 7 publishes an effective version with a staged company DOCX, it verifies the source file still matches the hash captured by Agent 5, replaces the canonical blob, commits the governance version, then re-indexes the repository with Agent 3. If the source changed while approval was pending, publication fails with a conflict instead of overwriting newer content. Future-effective versions are promoted and indexed by the governance scheduler on their effective date. If re-indexing fails after publication, retry `POST /api/mapping/ingest`; the API reports this partial outcome explicitly.
+
+### Company knowledge-base test
+
+1. Put the user-approved file at `knowledge-base/policies/CARE Airlines Enterprise Policy Knowledge Base.docx` in the `knowledge-base` container. Configure `BASE_BLOB_CONTAINER=knowledge-base` and the storage connection string in the backend environment; do not put credentials in the React app.
+2. Verify the backend can read it with `GET /api/governance/knowledge-base/document` and `GET /api/governance/knowledge-base/document/download`. To point the React app at the local backend, run `$env:VITE_API_BASE_URL='http://localhost:8000'; npm run dev` from `airline-ai-assistant-ui/`. The Knowledge Hub's **Company policy DOCX** tab shows the extracted text/hash and offers the approved file download.
+3. Run `POST /api/mapping/ingest`. Confirm the response lists `CARE_AIRLINES_ENTERPRISE_POLICY_KNOWLEDGE_BASE` under `indexed` or `unchanged`. This indexes the blob document alongside the local control/system registers.
+4. To make the existing company policy available to Agent 8, open **Policy Drafts**, import the indexed CARE Airlines policy, submit its `version_id` for Agent 6 review, approve it, then publish it through Agent 7. Ask the Copilot a question answerable from that policy and verify its response cites the published version. Importing does not itself approve or publish the policy.
+5. Follow the Agent 1–4 test path to obtain a regulatory obligation mapped to a policy and a non-compliant gap. Generate an Agent 5 draft using the example request above.
+6. Download the draft from the Policy Drafts screen or `GET /api/governance/knowledge-base/drafts/{version_id}/download`. Confirm the approved company policy remains unchanged and that the draft includes the proposed amendment, action plan and source citation.
+7. Submit the returned `version_id` for Agent 6 review, start the review, and approve with remarks. Then call Agent 7 `POST /api/governance/publish` for that version. Confirm its status is `PUBLISHED`, download the canonical DOCX, and verify Agent 3 has indexed the updated company policy. For a future effective date, verify it remains scheduled and unchanged until that date.
 
 ### Agent 8 — Compliance Copilot (`/api/copilot`)
 
@@ -156,9 +224,20 @@ Version responses contain `id`, entity/version identifiers, status, effective/ex
 | `POST /api/copilot/chat` | JSON: `question` (1–2000 chars) | `{answer, sources[], confidence_score}`. If out of scope or no qualifying evidence, answer is `No approved compliance evidence found.` |
 | `POST /api/copilot/search` | JSON: `query`, optional `entity_type`, `limit` (1–20, default 6) | `{results[]}` with entity/version, regulation, clause, policy, control and retrieval confidence |
 
-Copilot sources must be published Agent 7 versions with a linked Agent 6 review in `APPROVED`/`PUBLISHED` status, effective today and not expired. Azure OpenAI embeddings retrieve the top-K evidence; GPT-4o is prompted to use that evidence only. A keyword/intent guard rejects unrelated chat requests before generation. Citations show “Not specified in approved evidence” when a source does not contain a regulation, clause, policy or control field.
+Copilot sources must be published Agent 7 versions with a linked Agent 6 review in `APPROVED`/`PUBLISHED` status, effective today and not expired. Azure OpenAI embeddings retrieve the top-K evidence; GPT-4o is prompted to use that evidence only. A keyword/intent guard rejects unrelated chat requests before generation. Citations show “Not specified in approved evidence” when a source does not contain a regulation, clause, policy or control field. The Policy Drafts screen can import an indexed policy for review, or draft an update from an assessed gap, and then guide the reviewer through Agent 6 approval and Agent 7 publication.
 
-### Agent 9 — Self-Healing Repository (`/api/self-healing`)
+### Agent 9 — Personal Data Discovery (`/api/data-discovery`)
+
+| Method and path | Request parameters | Response / behavior |
+|---|---|---|
+| `POST /api/data-discovery/scan` | JSON: `sources[]` (`POSTGRESQL`, `FILES`, `BLOB`), `sample_rows` | Starts a bounded data-discovery scan; returns scan ID/status |
+| `GET /api/data-discovery/reports` | Query: `limit` | Recent scans |
+| `GET /api/data-discovery/findings` | Query: optional `scan_id`, `source`, `classification`, `risk`, `limit` | Detected data fields/findings |
+| `GET /api/data-discovery/dashboard` | None | Aggregate classification/risk counts and latest scan |
+
+Only run scans against databases, files and blobs you are authorized to inspect. Use a disposable test database and non-sensitive sample data for validation.
+
+### Agent 10 — Self-Healing Repository (`/api/self-healing`)
 
 | Method and path | Request parameters | Response / behavior |
 |---|---|---|
@@ -171,16 +250,19 @@ Issue types include `MISSING`, `CORRUPTED`, `MODIFIED`, `SOURCE_UNAVAILABLE`, an
 
 ## Recommended API test sequence
 
-1. **Prepare configuration and database:** set PostgreSQL/Azure/storage settings, verify the enterprise repository path, then apply SQL migrations `001` through `007` in order.
-2. **Start and check the service:** run `python run.py`; call `GET /api/health`. Confirm database, blob storage and LLM status before functional tests.
+1. **Prepare configuration and database:** use a dedicated disposable PostgreSQL + pgvector database, set Azure/storage settings and the enterprise repository path, then apply SQL migrations `001` through `010` in order. Never use a production database for these tests.
+2. **Start and check the service:** run `python run.py`; call `GET /api/health`. Confirm database/blob connectivity and the deployment names. Then make a low-cost model-backed test request to verify the configured Azure deployments; health itself does not test deployment availability.
 3. **Load Agent 3 reference data:** call `POST /api/mapping/ingest` so policies, controls and systems are searchable before mapping.
-4. **Register a regulation:** call `POST /api/ingest` with `wait=true` and a valid source URL. Then verify `GET /api/documents` and `GET /api/documents/{doc_code}/obligations`.
-5. **Verify Agents 2–5:** inspect extraction output; if not automatically run, call mapping, gap analysis and impact analysis in order. Check `GET /api/mapping/impact/{doc_code}`, `GET /api/gaps/{document_id}`, `GET /api/impact-analysis/{document_id}` and `GET /api/remediation-tasks/{document_id}`.
-6. **Approve through Agent 6:** submit eligible records with `POST /api/reviews/create-bulk`; inspect pending reviews; start and approve a review. For local testing, use headers such as `X-Actor: officer-1` and `X-Actor-Role: COMPLIANCE_OFFICER`. Confirm review/audit status before proceeding.
-7. **Publish through Agent 7:** create a version with `approved_review_id` set to the approved Agent 6 review, a currently effective date, and useful structured `content`/`search_text`; call publish. Confirm version and history, then search the published knowledge.
-8. **Test Agent 8 last:** call `/api/copilot/search` to verify eligible evidence is indexed, then `/api/copilot/chat`. Try an unrelated or unsupported chat question and a chat question with no matching published evidence; chat should return the no-evidence message. Search with no matches should return `{results: []}`.
-9. **Test Agent 9:** call `POST /api/self-healing/scan`; inspect `GET /api/self-healing/status` and `/api/self-healing/recovery-history`. To verify regulatory restoration, delete a development blob and call `POST /api/self-healing/restore/{document_id}` or wait for the background scheduler.
-10. **Check operations:** inspect `GET /api/audit-logs`, Agent 6 audit verification, and `POST /api/watchdog/scan` after the end-to-end flow.
+   The bundled `AeroComply_Airline_Compliance_Policy_v1_APPROVED.md` and demo registers are test-only fixtures, not an actual carrier policy.
+4. **Exercise Agent 1 immediately:** call `POST /api/crawl/trigger` for `DGCA` and `CERT-IN`; check `unsupported_regulators`, `processed`, and each result. A `FAILED` result must not be counted as processed. Check BCAS/ICAO/IATA/DPDP are explicitly reported unsupported. Or register a reachable official source with `POST /api/ingest` and `wait=true`; verify documents, obligations and audit logs.
+5. **Verify Agents 2–4:** inspect extraction output; if not automatically run, call extraction, mapping, then gap analysis in order. Check `GET /api/mapping/impact/{doc_code}` and `GET /api/gaps/{document_id}`. Validate Azure deployment configuration before treating an extraction failure as an agent logic failure.
+6. **Verify Agent 5:** choose an obligation with an identified gap and a mapped active policy; post to `/api/policy-drafts/{document_id}` with its `obligation_id` and an ISO `effective_date`. Confirm response `version_status: DRAFT`, source citations, and corresponding Agent 7 version. If prerequisites fail, resolve the returned 404/409 rather than bypassing them. Impact analysis is an additional workflow at `/api/impact-analysis/{document_id}`, not Agent 5 policy drafting.
+7. **Review and publish through Agents 6–7:** create/start/approve the draft's `KNOWLEDGE_VERSION` review using headers `X-Actor: officer-1` and `X-Actor-Role: COMPLIANCE_OFFICER`; then publish its version ID through Agent 7. Confirm history and semantic search. A draft cannot be published without approval.
+   To make the baseline company policy available to Copilot, open the UI's `/drafts` page, select the indexed policy, import it, review the displayed text, submit it to Agent 6, start the officer review, approve with remarks, and publish via Agent 7. This approval UI uses demo identity headers; replace them with authenticated identities before production.
+8. **Test Agent 8 last:** call `/api/copilot/search` to verify eligible evidence is indexed, then `/api/copilot/chat`. Try an unrelated or unsupported question and a question with no matching published evidence; chat should return the no-evidence message. Search with no matches should return `{results: []}`.
+9. **Test Agent 9:** scan only disposable/authorized data with `POST /api/data-discovery/scan`; inspect `/api/data-discovery/findings`, `/reports`, and `/dashboard`.
+10. **Test Agent 10:** call `POST /api/self-healing/scan`; inspect `/api/self-healing/status` and `/api/self-healing/recovery-history`. To verify Agent 1 blob restoration, delete a development blob through `/api/demo/simulate-delete`, confirm the database document remains, then call `/api/watchdog/scan` or wait for its scan. This demo is not permanent document deletion.
+11. **Check operations:** inspect `GET /api/audit-logs`, Agent 6 audit verification, and service logs for crawl/extraction errors.
 
 Do not treat Agent 1–5 lifecycle records as Copilot knowledge automatically: Agent 7 version creation/publication is a separate step, and Copilot intentionally searches only the governed published-version index.
 

@@ -39,11 +39,20 @@ class Settings(BaseSettings):
     # Storage for regulatory documents (Agent 1 writes, Agent 2 reads)
     azure_storage_connection_string: str | None = None
     regulatory_blob_container: str = "regulatory-docs"
+    knowledge_base_blob_container: str = Field(
+        default="knowledge-base",
+        validation_alias=AliasChoices("BASE_BLOB_CONTAINER", "KNOWLEDGE_BASE_BLOB_CONTAINER"),
+    )
+    knowledge_base_document_name: str = "CARE Airlines Enterprise Policy Knowledge Base.docx"
     local_storage_root: str | None = None  # dev: use a local folder instead of Azure Blob
 
-    # Agent 1: monitoring, ingestion, self-healing
+    # Agent 1: monitoring, ingestion, watchdog
     watchdog_enabled: bool = True
     watchdog_interval_seconds: int = 5        # demo value; 60+ is plenty in production
+    regulatory_crawl_enabled: bool = True
+    regulatory_crawl_interval_seconds: int = Field(default=86400, ge=300)
+    regulatory_crawl_max_items: int = Field(default=5, ge=1, le=20)
+    regulatory_crawl_regulators: str = "DGCA,BCAS,ICAO,IATA,CERT-IN,DPDP"
     heal_retry_seconds: int = 300             # back-off before retrying a failed heal
     stale_healing_seconds: int = 600          # HEALING longer than this (crash mid-heal) is retried
     self_heal_force_reextract: bool = True    # re-run Agents 2/3 even when the restored file is identical
@@ -64,7 +73,7 @@ class Settings(BaseSettings):
     pipeline_concurrency: int = 2             # documents processed in parallel by Agents 2+3
     auto_map_after_extraction: bool = True
     auto_assess_after_mapping: bool = True    # Agent 3 -> Agent 4
-    auto_impact_after_assessment: bool = True # Agent 4 -> Agent 5
+    auto_impact_after_assessment: bool = True # Supplemental impact workflow; not Agent 5 policy drafting
 
     # Agent 4: compliance gap assessment
     gap_concurrency: int = 5
@@ -75,7 +84,8 @@ class Settings(BaseSettings):
     gap_escalate_high_severity: bool = True   # MEDIUM -> HIGH for shall/must obligations (see README, risk rules)
     gap_require_evidence: bool = True         # controls without an evidence source get an Evidence Missing gap
 
-    # Agent 5: regulatory change impact & remediation
+    # Agent 5: policy drafting; change impact/remediation is supplemental
+    policy_drafting_max_completion_tokens: int = 2400
     impact_concurrency: int = 4
     impact_max_completion_tokens: int = 1800
     impact_match_threshold: float = 0.55      # similarity needed to treat an old and a new clause as the same obligation
@@ -110,11 +120,11 @@ class Settings(BaseSettings):
     copilot_max_question_chars: int = Field(default=2000, ge=1, le=10000)
     copilot_max_context_chars: int = Field(default=16000, ge=1000, le=100000)
 
-    # Agent 9: repository self-healing
+    # Agent 10: repository self-healing
     self_healing_repository_enabled: bool = True
     self_healing_repository_interval_seconds: int = Field(default=1800, ge=60)
 
-    # Agent 10: personal data discovery
+    # Agent 9: personal data discovery
     data_discovery_postgres_schemas: str = "public"
     data_discovery_database_name: str = ""
     data_discovery_file_roots: str = ""

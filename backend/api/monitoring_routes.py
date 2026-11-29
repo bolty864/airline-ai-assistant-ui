@@ -19,10 +19,10 @@ from repositories import AuditRepository, DocumentRepository, ObligationReposito
 from schemas import (AuditLogList, AuditLogOut, CrawlResponse, CrawlTriggerRequest, DocumentList, DocumentObligations,
                      DocumentOut, HealthResponse, IngestRequest, IngestResponse, ObligationOut, ScanResult,
                      SimulateDeleteRequest)
-from services.scrapers import CRAWLERS
+from agents.regulatory_crawler import run_regulatory_crawl
 from settings import Settings, get_settings
 
-router = APIRouter(prefix="/api", tags=["Agent 1 - Regulatory Monitoring & Self-Healing"])
+router = APIRouter(prefix="/api", tags=["Agent 1 - Regulatory Monitoring"])
 DEMO_SOURCES = Path(__file__).resolve().parents[1] / "sample_data" / "demo_sources"
 
 
@@ -46,7 +46,14 @@ async def health_check(request: Request, session: AsyncSession = Depends(get_ses
         storage_mode="local" if settings.local_storage_root else "azure_blob",
         watchdog_active=bool(task and not task.done()),
         watchdog_interval_seconds=settings.watchdog_interval_seconds,
-        llm_configured=bool(settings.azure_openai_endpoint and settings.azure_openai_key),
+        llm_configured=bool(
+            settings.azure_openai_endpoint and settings.azure_openai_key and settings.azure_openai_deployment
+        ),
+        embedding_configured=bool(
+            settings.azure_openai_endpoint and settings.azure_openai_key and settings.azure_openai_embedding_deployment
+        ),
+        llm_deployment=settings.azure_openai_deployment,
+        embedding_deployment=settings.azure_openai_embedding_deployment,
         timestamp=datetime.now(timezone.utc),
     )
 
@@ -96,24 +103,8 @@ async def ingest_document(payload: IngestRequest,
 
 
 @router.post("/crawl/trigger", response_model=CrawlResponse)
-async def trigger_crawl(payload: CrawlTriggerRequest,
-                        agent: RegulatoryMonitoringAgent = Depends(get_monitoring_agent),
-                        pipeline: DocumentPipeline = Depends(get_pipeline_dep)):
-    targets = [r.upper() for r in payload.regulators]
-
-    async def ingest_and_handoff(req: IngestRequest):
-        res = await agent.ingest(req)
-        pipeline.schedule(res.document_id, reason=f"crawl:{res.event}")
-        return res
-
-    results: dict[str, list[dict]] = {}
-    for reg in targets:
-        if reg in CRAWLERS:
-            results[reg] = await CRAWLERS[reg](providers.source_fetcher(), ingest_and_handoff, payload.max_items)
-    processed = sum(1 for items in results.values() for i in items if i.get("event") not in {None, "FAILED"})
-    return CrawlResponse(message="Regulatory crawl completed", targets=targets,
-                         not_supported=[t for t in targets if t not in CRAWLERS],
-                         total_processed=processed, ingested_documents=results)
+async def trigger_crawl(payload: CrawlTriggerRequest):
+    return CrawlResponse(**await run_regulatory_crawl(payload.regulators, payload.max_items))
 
 
 @router.post("/watchdog/scan", response_model=ScanResult)

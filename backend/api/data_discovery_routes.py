@@ -9,7 +9,7 @@ from schemas.data_discovery_schemas import (
 )
 from settings import Settings, get_settings
 
-router = APIRouter(prefix="/api/data-discovery", tags=["Agent 10 - Personal Data Discovery"])
+router = APIRouter(prefix="/api/data-discovery", tags=["Agent 9 - Personal Data Discovery"])
 
 
 def get_data_discovery_agent(

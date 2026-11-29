@@ -1,0 +1,28 @@
+[
+  {
+    "control_code": "DEMO-RET-001",
+    "name": "Demo Passenger Record Retention",
+    "description": "Sandbox test control: passenger records are retained for the illustrative three-year period, reviewed against the approved schedule, and securely disposed when eligible. The three-year value is not an approved company or legal requirement.",
+    "control_type": "Preventive",
+    "owner_function": "Demo Data Governance",
+    "frequency": "Quarterly",
+    "policy_doc_code": "AEROCOMPLY_AIRLINE_COMPLIANCE_POLICY",
+    "automation_level": "HYBRID",
+    "evidence_source": "Sandbox fixture only - replace with the approved system of record",
+    "test_result": "NOT_TESTED",
+    "systems": ["DEMO_PASSENGER_RECORDS"]
+  },
+  {
+    "control_code": "DEMO-ACCESS-001",
+    "name": "Demo Passenger Information Access Review",
+    "description": "Sandbox test control: system owners review passenger information access quarterly, remove unnecessary access, and retain review evidence.",
+    "control_type": "Detective",
+    "owner_function": "Demo Information Security",
+    "frequency": "Quarterly",
+    "policy_doc_code": "AEROCOMPLY_AIRLINE_COMPLIANCE_POLICY",
+    "automation_level": "MANUAL",
+    "evidence_source": "Sandbox fixture only - replace with the approved access-review evidence source",
+    "test_result": "NOT_TESTED",
+    "systems": ["DEMO_PASSENGER_RECORDS"]
+  }
+]

@@ -690,7 +690,7 @@
       }
     },
     {
-      "group": "Agent 4 - Gap Assessment",
+      "group": "Agent 4 - Compliance Gap Assessment",
       "path": "/api/gaps/analyze/{document_id}",
       "method": "POST",
       "summary": "Analyze Gaps",
@@ -782,7 +782,7 @@
       }
     },
     {
-      "group": "Agent 4 - Gap Assessment",
+      "group": "Agent 4 - Compliance Gap Assessment",
       "path": "/api/gaps/{document_id}",
       "method": "GET",
       "summary": "Get Gaps",
@@ -863,7 +863,7 @@
       }
     },
     {
-      "group": "Agent 5 - Impact Analysis",
+      "group": "Supplemental - Regulatory Change Impact & Remediation",
       "path": "/api/impact-analysis/{document_id}",
       "method": "POST",
       "summary": "Analyze Impact",
@@ -966,7 +966,7 @@
       }
     },
     {
-      "group": "Agent 5 - Impact Analysis",
+      "group": "Supplemental - Regulatory Change Impact & Remediation",
       "path": "/api/impact-analysis/{document_id}",
       "method": "GET",
       "summary": "Get Impact Analysis",
@@ -1048,7 +1048,7 @@
       }
     },
     {
-      "group": "Agent 5 - Impact Analysis",
+      "group": "Supplemental - Regulatory Change Impact & Remediation",
       "path": "/api/remediation-tasks/{document_id}",
       "method": "GET",
       "summary": "Get Remediation Tasks",
@@ -1144,7 +1144,57 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 5 - Policy Drafting",
+      "path": "/api/policy-drafts/{document_id}",
+      "method": "POST",
+      "summary": "Generate Policy Draft",
+      "operation_id": "generate_policy_draft_api_policy_drafts__document_id__post",
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PolicyDraftRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDraftOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/create",
       "method": "POST",
       "summary": "Create Review",
@@ -1226,7 +1276,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/create-bulk",
       "method": "POST",
       "summary": "Create Reviews For Document",
@@ -1308,7 +1358,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/pending",
       "method": "GET",
       "summary": "Pending Reviews",
@@ -1451,7 +1501,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/stats",
       "method": "GET",
       "summary": "Review Stats",
@@ -1472,7 +1522,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews",
       "method": "GET",
       "summary": "List Reviews",
@@ -1607,7 +1657,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/sla-check",
       "method": "POST",
       "summary": "Run Sla Check",
@@ -1680,7 +1730,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/start/{review_id}",
       "method": "POST",
       "summary": "Start Review",
@@ -1762,7 +1812,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/approve/{review_id}",
       "method": "POST",
       "summary": "Approve Review",
@@ -1860,7 +1910,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/reject/{review_id}",
       "method": "POST",
       "summary": "Reject Review",
@@ -1951,7 +2001,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/request-changes/{review_id}",
       "method": "POST",
       "summary": "Request Changes",
@@ -2042,7 +2092,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/resubmit/{review_id}",
       "method": "POST",
       "summary": "Resubmit Review",
@@ -2140,7 +2190,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/publish/{review_id}",
       "method": "POST",
       "summary": "Publish Review",
@@ -2222,7 +2272,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/assign/{review_id}",
       "method": "POST",
       "summary": "Assign Review",
@@ -2313,7 +2363,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/escalate/{review_id}",
       "method": "POST",
       "summary": "Escalate Review",
@@ -2404,7 +2454,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/comment/{review_id}",
       "method": "POST",
       "summary": "Add Comment",
@@ -2495,7 +2545,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/{review_id}",
       "method": "GET",
       "summary": "Get Review",
@@ -2539,7 +2589,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/{review_id}/audit",
       "method": "GET",
       "summary": "Get Audit Trail",
@@ -2587,7 +2637,7 @@
       }
     },
     {
-      "group": "Agent 6 - Human Review",
+      "group": "Agent 6 - Compliance Officer Review",
       "path": "/api/reviews/{review_id}/audit/verify",
       "method": "GET",
       "summary": "Verify Audit Trail",
@@ -2631,7 +2681,161 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
+      "path": "/api/governance/knowledge-base/document",
+      "method": "GET",
+      "summary": "Get Knowledge Base Document",
+      "operation_id": "get_knowledge_base_document_api_governance_knowledge_base_document_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeBaseDocumentOut"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Base Governance",
+      "path": "/api/governance/knowledge-base/document/download",
+      "method": "GET",
+      "summary": "Download Knowledge Base Document",
+      "operation_id": "download_knowledge_base_document_api_governance_knowledge_base_document_download_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Base Governance",
+      "path": "/api/governance/knowledge-base/drafts/{version_id}/download",
+      "method": "GET",
+      "summary": "Download Knowledge Base Draft",
+      "operation_id": "download_knowledge_base_draft_api_governance_knowledge_base_drafts__version_id__download_get",
+      "parameters": [
+        {
+          "name": "version_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Version Id"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Base Governance",
+      "path": "/api/governance/policies",
+      "method": "GET",
+      "summary": "List Importable Policies",
+      "operation_id": "list_importable_policies_api_governance_policies_get",
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/ImportablePolicyOut"
+                },
+                "type": "array",
+                "title": "Response List Importable Policies Api Governance Policies Get"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Base Governance",
+      "path": "/api/governance/import-policy/{doc_code}",
+      "method": "POST",
+      "summary": "Import Policy For Copilot",
+      "operation_id": "import_policy_for_copilot_api_governance_import_policy__doc_code__post",
+      "parameters": [
+        {
+          "name": "doc_code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Doc Code"
+          }
+        }
+      ],
+      "request_body": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ImportPolicyRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyImportOut"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/version",
       "method": "POST",
       "summary": "Create Governance Version",
@@ -2671,7 +2875,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/publish",
       "method": "POST",
       "summary": "Publish Governance Version",
@@ -2711,7 +2915,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/archive",
       "method": "POST",
       "summary": "Archive Governance Version",
@@ -2753,7 +2957,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/rollback",
       "method": "POST",
       "summary": "Rollback Governance Version",
@@ -2793,7 +2997,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/history/{entityId}",
       "method": "GET",
       "summary": "Governance History",
@@ -2854,7 +3058,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/search",
       "method": "GET",
       "summary": "Governance Search",
@@ -2928,7 +3132,7 @@
       }
     },
     {
-      "group": "Agent 7 - Knowledge Governance",
+      "group": "Agent 7 - Knowledge Base Governance",
       "path": "/api/governance/version/{entityId}",
       "method": "GET",
       "summary": "Governance Versions",
@@ -3069,7 +3273,7 @@
       }
     },
     {
-      "group": "Agent 9 - Repository Self-Healing",
+      "group": "Agent 10 - Self-Healing Repository",
       "path": "/api/self-healing/scan",
       "method": "POST",
       "summary": "Scan Repository",
@@ -3090,7 +3294,7 @@
       }
     },
     {
-      "group": "Agent 9 - Repository Self-Healing",
+      "group": "Agent 10 - Self-Healing Repository",
       "path": "/api/self-healing/status",
       "method": "GET",
       "summary": "Repository Status",
@@ -3150,7 +3354,7 @@
       }
     },
     {
-      "group": "Agent 9 - Repository Self-Healing",
+      "group": "Agent 10 - Self-Healing Repository",
       "path": "/api/self-healing/recovery-history",
       "method": "GET",
       "summary": "Recovery History",
@@ -3215,7 +3419,7 @@
       }
     },
     {
-      "group": "Agent 9 - Repository Self-Healing",
+      "group": "Agent 10 - Self-Healing Repository",
       "path": "/api/self-healing/restore/{document_id}",
       "method": "POST",
       "summary": "Restore Document",
@@ -3256,7 +3460,7 @@
       }
     },
     {
-      "group": "Agent 10 - Personal Data Discovery",
+      "group": "Agent 9 - Personal Data Discovery",
       "path": "/api/data-discovery/scan",
       "method": "POST",
       "summary": "Scan Sources",
@@ -3296,7 +3500,7 @@
       }
     },
     {
-      "group": "Agent 10 - Personal Data Discovery",
+      "group": "Agent 9 - Personal Data Discovery",
       "path": "/api/data-discovery/reports",
       "method": "GET",
       "summary": "Reports",
@@ -3344,7 +3548,7 @@
       }
     },
     {
-      "group": "Agent 10 - Personal Data Discovery",
+      "group": "Agent 9 - Personal Data Discovery",
       "path": "/api/data-discovery/findings",
       "method": "GET",
       "summary": "Findings",
@@ -3470,7 +3674,7 @@
       }
     },
     {
-      "group": "Agent 10 - Personal Data Discovery",
+      "group": "Agent 9 - Personal Data Discovery",
       "path": "/api/data-discovery/dashboard",
       "method": "GET",
       "summary": "Dashboard",
@@ -3491,7 +3695,7 @@
       }
     },
     {
-      "group": "Platform",
+      "group": "Health",
       "path": "/health",
       "method": "GET",
       "summary": "Health",
@@ -4342,7 +4546,11 @@
           "title": "Regulators",
           "default": [
             "DGCA",
-            "CERT-IN"
+            "BCAS",
+            "ICAO",
+            "IATA",
+            "CERT-IN",
+            "DPDP"
           ]
         },
         "max_items": {
@@ -4768,7 +4976,8 @@
         "POLICY_MAPPING",
         "GAP_ASSESSMENT",
         "IMPACT_ANALYSIS",
-        "REMEDIATION"
+        "REMEDIATION",
+        "KNOWLEDGE_VERSION"
       ],
       "title": "EntityType"
     },
@@ -5626,6 +5835,18 @@
           "type": "boolean",
           "title": "Llm Configured"
         },
+        "embedding_configured": {
+          "type": "boolean",
+          "title": "Embedding Configured"
+        },
+        "llm_deployment": {
+          "type": "string",
+          "title": "Llm Deployment"
+        },
+        "embedding_deployment": {
+          "type": "string",
+          "title": "Embedding Deployment"
+        },
         "timestamp": {
           "type": "string",
           "format": "date-time",
@@ -5641,6 +5862,9 @@
         "watchdog_active",
         "watchdog_interval_seconds",
         "llm_configured",
+        "embedding_configured",
+        "llm_deployment",
+        "embedding_deployment",
         "timestamp"
       ],
       "title": "HealthResponse"
@@ -6027,6 +6251,67 @@
       "type": "object",
       "title": "ImpactStats"
     },
+    "ImportPolicyRequest": {
+      "properties": {
+        "effective_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Effective Date"
+        },
+        "expiry_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expiry Date"
+        }
+      },
+      "type": "object",
+      "required": [
+        "effective_date"
+      ],
+      "title": "ImportPolicyRequest"
+    },
+    "ImportablePolicyOut": {
+      "properties": {
+        "doc_code": {
+          "type": "string",
+          "title": "Doc Code"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "version_tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Tag"
+        },
+        "section_count": {
+          "type": "integer",
+          "title": "Section Count"
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_code",
+        "title",
+        "version_tag",
+        "section_count"
+      ],
+      "title": "ImportablePolicyOut"
+    },
     "IngestRequest": {
       "properties": {
         "doc_code": {
@@ -6148,6 +6433,34 @@
         "message"
       ],
       "title": "IngestResponse"
+    },
+    "KnowledgeBaseDocumentOut": {
+      "properties": {
+        "filename": {
+          "type": "string",
+          "title": "Filename"
+        },
+        "container": {
+          "type": "string",
+          "title": "Container"
+        },
+        "sha256": {
+          "type": "string",
+          "title": "Sha256"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        }
+      },
+      "type": "object",
+      "required": [
+        "filename",
+        "container",
+        "sha256",
+        "content"
+      ],
+      "title": "KnowledgeBaseDocumentOut"
     },
     "ObligationIds": {
       "properties": {
@@ -6290,6 +6603,173 @@
         "target_system"
       ],
       "title": "ObligationOut"
+    },
+    "PolicyDraftOut": {
+      "properties": {
+        "version_id": {
+          "type": "integer",
+          "title": "Version Id"
+        },
+        "version": {
+          "type": "string",
+          "title": "Version"
+        },
+        "version_status": {
+          "type": "string",
+          "title": "Version Status"
+        },
+        "policy_doc_code": {
+          "type": "string",
+          "title": "Policy Doc Code"
+        },
+        "policy_title": {
+          "type": "string",
+          "title": "Policy Title"
+        },
+        "source_document_id": {
+          "type": "integer",
+          "title": "Source Document Id"
+        },
+        "obligation_id": {
+          "type": "integer",
+          "title": "Obligation Id"
+        },
+        "clause_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clause Ref"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Effective Date"
+        },
+        "content": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Content"
+        },
+        "sources": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "title": "Sources"
+        },
+        "next_steps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Next Steps"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version_id",
+        "version",
+        "version_status",
+        "policy_doc_code",
+        "policy_title",
+        "source_document_id",
+        "obligation_id",
+        "clause_ref",
+        "effective_date",
+        "content",
+        "sources",
+        "next_steps"
+      ],
+      "title": "PolicyDraftOut"
+    },
+    "PolicyDraftRequest": {
+      "properties": {
+        "obligation_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Obligation Id"
+        },
+        "policy_doc_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Policy Doc Code"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Effective Date"
+        },
+        "expiry_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expiry Date"
+        }
+      },
+      "type": "object",
+      "required": [
+        "obligation_id",
+        "effective_date"
+      ],
+      "title": "PolicyDraftRequest"
+    },
+    "PolicyImportOut": {
+      "properties": {
+        "version": {
+          "$ref": "#/components/schemas/GovernanceVersionOut"
+        },
+        "source_doc_code": {
+          "type": "string",
+          "title": "Source Doc Code"
+        },
+        "source_fingerprint": {
+          "type": "string",
+          "title": "Source Fingerprint"
+        },
+        "section_count": {
+          "type": "integer",
+          "title": "Section Count"
+        },
+        "already_imported": {
+          "type": "boolean",
+          "title": "Already Imported"
+        },
+        "content": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Content"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version",
+        "source_doc_code",
+        "source_fingerprint",
+        "section_count",
+        "already_imported",
+        "content"
+      ],
+      "title": "PolicyImportOut"
     },
     "Priority": {
       "type": "string",
@@ -7377,7 +7857,8 @@
         "POLICY_MAPPING_REVIEW",
         "GAP_ASSESSMENT_REVIEW",
         "IMPACT_ANALYSIS_REVIEW",
-        "REMEDIATION_REVIEW"
+        "REMEDIATION_REVIEW",
+        "KNOWLEDGE_VERSION_REVIEW"
       ],
       "title": "ReviewType"
     },
@@ -7762,15 +8243,5 @@
       ],
       "title": "VersionCreateRequest"
     }
-  },
-  "runtime_response_notes": {
-    "POST /api/demo/simulate-delete": "Object: message, doc_code, deleted_blob, existed, note.",
-    "POST /api/mapping/ingest": "Object: indexed[], unchanged[], archived[], failed[{path,error}], chunks, systems, controls, obligations_requeued, embedding_tokens.",
-    "POST /api/mapping/map/pending": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
-    "POST /api/mapping/map/document/{doc_code}": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
-    "POST /api/mapping/map/obligations": "Object: processed; when work is found, also by_document, llm_usage, embedding_tokens, results[].",
-    "GET /api/mapping/impact/{doc_code}": "Array of obligations with obligation_id, clause, obligation, severity, mapping_status, policies[], controls[], and systems[].",
-    "PATCH /api/mapping/mappings/{mapping_id}": "Object: id, review_status.",
-    "GET /health": "Object: status (\"ok\"), app."
   }
 }

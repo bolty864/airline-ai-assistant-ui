@@ -1,4 +1,4 @@
-"""Regulator crawlers: CERT-In (httpx + BeautifulSoup) and DGCA (Playwright, optional).
+"""Public regulator crawlers: CERT-In (httpx + BeautifulSoup) and DGCA (Playwright, optional).
 
 Each discovered document goes through the same ingest() as /api/ingest, so change detection,
 storage, audit and the Agent 2/3 hand-off are identical.
@@ -76,7 +76,10 @@ async def crawl_cert_in(fetcher: SourceFetcher, ingest: IngestFn, max_items: int
                 await _ingest_safely(ingest, IngestRequest(doc_code=code, filename=f"{code}.pdf", regulator="CERT-IN",
                                                            title=title, source_url=pdf_url), results)
     except Exception as exc:
-        log.warning("CERT-In crawl failed", extra={"error": str(exc)})
+        log.warning("CERT-In crawl failed", extra={"error_type": type(exc).__name__})
+        results.append({"event": "FAILED", "error": f"Public CERT-In source unavailable ({type(exc).__name__})"})
+    if not results:
+        results.append({"event": "NO_PUBLIC_DOCUMENTS", "error": "No public advisory documents were found"})
     return results
 
 
@@ -111,7 +114,10 @@ async def crawl_dgca(fetcher: SourceFetcher, ingest: IngestFn, max_items: int = 
             await _ingest_safely(ingest, IngestRequest(doc_code=code, filename=f"{code}.pdf", regulator="DGCA",
                                                        title=title, source_url=url), results)
     except Exception as exc:
-        log.warning("DGCA crawl failed", extra={"error": str(exc)})
+        log.warning("DGCA crawl failed", extra={"error_type": type(exc).__name__})
+        results.append({"event": "FAILED", "error": f"Public DGCA source unavailable ({type(exc).__name__})"})
+    if not results:
+        results.append({"event": "NO_PUBLIC_DOCUMENTS", "error": "No public DGCA documents were found"})
     return results
 
 

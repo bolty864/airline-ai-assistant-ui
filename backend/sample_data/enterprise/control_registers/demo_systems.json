@@ -1,0 +1,11 @@
+[
+  {
+    "system_code": "DEMO_PASSENGER_RECORDS",
+    "name": "Demo Passenger Records Store",
+    "description": "Sandbox-only example system used to test passenger information retention and access controls.",
+    "aliases": ["demo passenger database"],
+    "data_categories": ["passenger information", "booking records"],
+    "owner_function": "Demo IT Operations",
+    "criticality": "MEDIUM"
+  }
+]

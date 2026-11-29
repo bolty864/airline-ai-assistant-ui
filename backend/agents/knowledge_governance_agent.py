@@ -14,8 +14,13 @@ from repositories.publication_repository import PublicationRepository
 from repositories.version_repository import VersionRepository
 from services.archive_service import ArchiveService
 from services.effective_date_service import EffectiveDateService
-from services.effective_date_service import EffectiveDateService
-from services.governance_exceptions import GovernanceConflictError, GovernanceNotFoundError
+from services.blob_storage import BlobStorageService
+from services.governance_exceptions import (
+    GovernanceConflictError,
+    GovernanceNotFoundError,
+    GovernanceServiceUnavailableError,
+)
+from services.knowledge_base_document_service import KnowledgeBaseDocumentService
 from services.publication_service import PublicationService
 from services.search_service import SearchService
 from services.version_service import VersionService
@@ -39,19 +44,6 @@ class KnowledgeGovernanceAgent:
     async def create_version(self, **kwargs) -> KnowledgeVersion:
         try:
             version = await self.versions.create(**kwargs)
-            if self.settings.azure_openai_endpoint and self.settings.azure_openai_key and version.search_text:
-                try:
-                    from repositories.embedding_cache_repository import EmbeddingCacheRepository
-                    from services.embedding_service import EmbeddingService
-                    from services.openai_client import get_openai_client
-                    embedder = EmbeddingService(
-                        get_openai_client(),
-                        self.settings.azure_openai_embedding_deployment,
-                        EmbeddingCacheRepository(self.session),
-                    )
-                    version.embedding = (await embedder.embed_many([version.search_text]))[0]
-                except Exception:
-                    log.warning("knowledge version embedding failed", exc_info=True)
             await self.session.commit()
             return version
         except Exception:
@@ -59,13 +51,63 @@ class KnowledgeGovernanceAgent:
             raise
 
     async def publish(self, version_id: int, published_by: str, remarks: str | None):
+        version = await self.versions.get(version_id)
+        if version is None:
+            raise GovernanceNotFoundError("Knowledge version not found")
+        document_reference = (version.content or {}).get("knowledge_base_document")
         try:
             version, action = await self.publication.publish(version_id, published_by, remarks)
-            await self.session.commit()
-            return version, action
+            original_document = None
+            if action == "PUBLISHED" and document_reference:
+                document_service = KnowledgeBaseDocumentService(BlobStorageService(self.settings), self.settings)
+                original_document = await document_service.replace_with_draft(document_reference)
+            try:
+                await self.session.commit()
+            except Exception as commit_error:
+                await self.session.rollback()
+                if original_document is not None:
+                    try:
+                        await document_service.restore_document(original_document)
+                    except Exception as restore_error:
+                        log.error("Could not restore the canonical DOCX after a failed governance commit",
+                                  extra={"version_id": version_id,
+                                         "error_type": type(restore_error).__name__})
+                        raise GovernanceServiceUnavailableError(
+                            "Governance publication failed and the canonical knowledge-base DOCX could not be "
+                            "restored. Contact an administrator before retrying."
+                        ) from restore_error
+                raise commit_error
         except Exception:
             await self.session.rollback()
             raise
+        if action == "PUBLISHED" and document_reference:
+            await self._reindex_published_document(version_id, document_service)
+        return version, action
+
+    async def publish_due(self) -> list:
+        published = []
+        for version in await self.versions.get_due_scheduled(date.today()):
+            record, action = await self.publish(
+                version.id, "SYSTEM", "Automatic effective-date publication",
+            )
+            if action == "PUBLISHED":
+                published.append(record)
+        return published
+
+    async def _reindex_published_document(self, version_id: int, document_service: KnowledgeBaseDocumentService) -> None:
+        try:
+            import providers
+
+            result = await providers.agent3_service().ingest()
+            if document_service.document_code not in result.get("indexed", []) + result.get("unchanged", []):
+                raise RuntimeError("Agent 3 did not index the published knowledge-base document")
+        except Exception as exc:
+            log.error("Published knowledge-base document could not be re-indexed",
+                      extra={"version_id": version_id, "error_type": type(exc).__name__})
+            raise GovernanceServiceUnavailableError(
+                "The version was published and the DOCX replaced, but Agent 3 could not re-index it. "
+                f"Retry POST /api/mapping/ingest. Error: {type(exc).__name__}"
+            ) from exc
 
     async def archive(self, version_id: int, reason: str, archived_by: str) -> KnowledgeArchive:
         try:
@@ -96,6 +138,7 @@ class KnowledgeGovernanceAgent:
             for published in current:
                 if published.id != target.id:
                     published.version_status = "SUPERSEDED"
+                    published.lifecycle_status = "APPROVED"
                     from models.publication_history import PublicationHistory
                     await self.publication.history.add(PublicationHistory(
                         entity_type=entity_type, entity_id=entity_id, version_id=published.id,
@@ -104,8 +147,10 @@ class KnowledgeGovernanceAgent:
                     ))
 
             target.version_status = "PUBLISHED"
+            target.lifecycle_status = "ACTIVE"
             target.published_by = rolled_back_by
             target.published_at = now
+            await self.publication._ensure_embedding(target)
             await self.publication.embeddings.publish_version(target)
             await self.publication.embeddings.unpublish_entity_except(entity_type, entity_id, target.id)
             archive = await self.archive.archives.find_for_version(target.id)
@@ -141,7 +186,7 @@ async def knowledge_governance_loop() -> None:
         try:
             async with get_sessionmaker()() as session:
                 agent = KnowledgeGovernanceAgent(session, settings)
-                await agent.publication.publish_due()
+                await agent.publish_due()
                 await agent.archive.archive_eligible()
                 await session.commit()
         except asyncio.CancelledError:

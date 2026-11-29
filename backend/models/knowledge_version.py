@@ -21,6 +21,7 @@ class KnowledgeVersion(Base):
     entity_id: Mapped[int] = mapped_column(Integer, nullable=False)
     version_number: Mapped[str] = mapped_column(String(50), nullable=False)
     version_status: Mapped[str] = mapped_column(String(50), nullable=False, server_default="DRAFT")
+    lifecycle_status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="DRAFT")
     effective_date: Mapped[date | None] = mapped_column(Date)
     expiry_date: Mapped[date | None] = mapped_column(Date)
     previous_version_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_versions.id", ondelete="SET NULL"))

@@ -1,4 +1,4 @@
-"""Agent 5: Regulatory Change Impact & Remediation Agent.
+"""Supplemental regulatory change impact and remediation workflow.
 
 Workflow
   1. previous regulation = obligations Agent 2 saved before replacing them (or another document you name);

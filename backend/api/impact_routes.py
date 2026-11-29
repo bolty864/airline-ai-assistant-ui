@@ -9,7 +9,7 @@ from agents.pipeline import DocumentPipeline
 from api.dependencies import get_impact_agent, get_pipeline_dep
 from schemas import ImpactAccepted, ImpactAnalysisSummary, ImpactReport, TaskReport
 
-router = APIRouter(tags=["Agent 5 - Regulatory Change Impact & Remediation"])
+router = APIRouter(tags=["Supplemental - Regulatory Change Impact & Remediation"])
 
 RISKS = "CRITICAL|HIGH|MEDIUM|LOW"
 CHANGE_TYPES = ("NEW_OBLIGATION|MODIFIED_OBLIGATION|REMOVED_OBLIGATION|SEVERITY_CHANGE|RETENTION_CHANGE|"

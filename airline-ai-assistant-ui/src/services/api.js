@@ -69,6 +69,8 @@ export const api = {
   reviewMapping: (mappingId, reviewStatus) =>
     request(`/api/mapping/mappings/${mappingId}`, { method: 'PATCH', body: { review_status: reviewStatus } }),
   gaps: (documentId) => request(`/api/gaps/${documentId}`),
+  generatePolicyDraft: (documentId, payload) =>
+    request(`/api/policy-drafts/${documentId}`, { method: 'POST', body: payload }),
   remediationTasks: (documentId) => request(`/api/remediation-tasks/${documentId}`),
   watchdogScan: () => request('/api/watchdog/scan', { method: 'POST' }),
   simulateDelete: (docCode) => request('/api/demo/simulate-delete', { method: 'POST', body: { doc_code: docCode } }),
@@ -76,7 +78,7 @@ export const api = {
   triggerCrawl: (regulators, maxItems = 5) =>
     request('/api/crawl/trigger', { method: 'POST', body: { regulators, max_items: maxItems } }),
 
-  // Agent 5 - remediation tasks
+  // Supplemental regulatory change impact
   remediationTasksFiltered: (documentId, filters = {}) =>
     request(`/api/remediation-tasks/${documentId}${query({ ...filters })}`),
 
@@ -109,6 +111,13 @@ export const api = {
 
   // Agent 7 - knowledge governance
   governanceSearch: (q, entityType, limit = 20) => request(`/api/governance/search${query({ q, entity_type: entityType, limit })}`),
+  governancePolicies: () => request('/api/governance/policies'),
+  knowledgeBaseDocument: () => request('/api/governance/knowledge-base/document'),
+  knowledgeBaseDocumentDownloadUrl: () => `${BASE}/api/governance/knowledge-base/document/download`,
+  knowledgeBaseDraftDownloadUrl: (versionId) =>
+    `${BASE}/api/governance/knowledge-base/drafts/${versionId}/download`,
+  importPolicyForCopilot: (docCode, payload) =>
+    request(`/api/governance/import-policy/${encodeURIComponent(docCode)}`, { method: 'POST', body: payload }),
   governanceHistory: (entityId, entityType) => request(`/api/governance/history/${entityId}${query({ entity_type: entityType })}`),
   governanceVersions: (entityId, entityType) => request(`/api/governance/version/${entityId}${query({ entity_type: entityType })}`),
   publishGovernanceVersion: (versionId, publishedBy, remarks) =>
@@ -119,13 +128,13 @@ export const api = {
   copilotSearch: (searchQuery, entityType, limit = 10) =>
     request('/api/copilot/search', { method: 'POST', body: { query: searchQuery, entity_type: entityType ?? null, limit } }),
 
-  // Agent 9 - repository self-healing
+  // Agent 10 - repository self-healing
   selfHealingStatus: (filters = {}) => request(`/api/self-healing/status${query(filters)}`),
   selfHealingScan: () => request('/api/self-healing/scan', { method: 'POST' }),
   recoveryHistory: (documentId, limit = 100) => request(`/api/self-healing/recovery-history${query({ document_id: documentId, limit })}`),
   restoreDocument: (documentId) => request(`/api/self-healing/restore/${documentId}`, { method: 'POST' }),
 
-  // Agent 10 - personal data discovery
+  // Agent 9 - personal data discovery
   dataDiscoveryScan: (sources, sampleRows = 100) =>
     request('/api/data-discovery/scan', { method: 'POST', body: { sources, sample_rows: sampleRows } }),
   dataDiscoveryReports: (limit = 100) => request(`/api/data-discovery/reports${query({ limit })}`),

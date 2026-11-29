@@ -1,21 +1,17 @@
-# AeroComply AI backend: Agents 1 to 5
+# AeroComply AI backend: AeroComply agents
 
 One FastAPI service, one Postgres database, one set of Azure settings.
 
 ```
-Agent 1: Monitoring & Self-Healing      Agent 2: Obligation Extraction          Agent 3: Policy & Control Mapping
+Agent 1: Regulatory Monitoring          Agent 2: Obligation Extraction          Agent 3: Policy & Control Mapping
 crawl / ingest / watchdog        ──▶    PDF/DOCX/HTML → clauses → GPT-4o  ──▶   policies / controls / systems
 regulatory_documents + Blob             compliance_obligations (PENDING)        obligation_mappings, v_obligation_impact
 ```
 ```
-Agent 4: Compliance Gap Assessment
-obligations + mappings + control register ──▶ compliance_gap_assessments (risk, coverage, recommendation)
+Agent 4: Compliance Gap Assessment      Agent 5: Policy Drafting
+obligations + mappings + control register ──▶ policy/SOP/control draft from a reviewed gap
 ```
-```
-Agent 5: Regulatory Change Impact & Remediation
-previous version + new version ──▶ regulation_change_impacts, remediation_tasks, regulation_impact_runs
-```
-`agents/pipeline.py` chains them: every NEW, UPDATED or HEALED document goes to Agent 2, then Agent 3, then Agent 4, then Agent 5.
+Agents 6–10 provide human review, knowledge governance, grounded compliance Q&A, personal-data discovery, and repository self-healing. Change-impact analysis is also available as a supplemental workflow.
 
 ## Setup
 ```bash
@@ -25,9 +21,20 @@ copy .env.example .env                 # Azure OpenAI, Postgres, Blob
 psql "$DATABASE_URL" -f sql/001_base_schema.sql                    # safe on the existing schema
 psql "$DATABASE_URL" -f sql/002_agent3_policy_control_mapping.sql  # REQUIRED (Agent 3 tables, mapping_status)
 psql "$DATABASE_URL" -f sql/003_agent4_gap_assessment.sql          # REQUIRED (gap table + control evidence columns)
-psql "$DATABASE_URL" -f sql/004_agent5_impact_assessment.sql        # REQUIRED (impact + task tables, version history)
+psql "$DATABASE_URL" -f sql/004_agent5_impact_assessment.sql        # Supplemental change-impact + task tables
+psql "$DATABASE_URL" -f sql/005_agent6_compliance_review.sql
+psql "$DATABASE_URL" -f sql/006_agent7_knowledge_governance.sql
+psql "$DATABASE_URL" -f sql/007_agent8_compliance_copilot.sql
+psql "$DATABASE_URL" -f sql/008_agent9_repository_self_healing.sql
+psql "$DATABASE_URL" -f sql/009_agent10_data_discovery.sql
+psql "$DATABASE_URL" -f sql/010_agent5_policy_drafting.sql
 python run.py                        # http://localhost:8000/docs  (use run.py on Windows, not plain uvicorn)
 ```
+Apply migrations only to a dedicated test database for development/API testing. Configure actual Azure OpenAI deployment names; `/api/health` shows configured names but does not check that Azure has those deployments.
+
+The Agent 1 crawler currently supports public DGCA and CERT-In pages. BCAS, ICAO, IATA and DPDP are reported as unsupported by automated crawling; do not treat them as monitored until an authorized public crawler is implemented. The periodic crawler waits 24 hours before its first scheduled run by default; `POST /api/crawl/trigger` runs immediately.
+
+The repository includes a sandbox-only example policy and matching control/system registers in `sample_data/enterprise/`. It is explicitly not an approved airline policy; its sample retention value is illustrative only. Point `ENTERPRISE_LOCAL_PATH` at this directory and run `POST /api/mapping/ingest` to make the policy available for obligation mapping. To add it to Copilot RAG, import it from the Policy Drafts screen, review and approve it with Agent 6, then publish it with Agent 7. Only then can Agent 8 retrieve it. Replace the sample with approved company policy before production use.
 
 ## Demo script (works offline with LOCAL_STORAGE_ROOT=./data/blobs)
 ```bash
@@ -65,7 +72,7 @@ Endpoints are unchanged: `/api/health`, `/api/documents`, `/api/documents/{doc_c
 Audit events: `NEW_DOC`, `DOC_UPDATED`, `DOC_UNCHANGED`, `MISSING_DETECTED`, `SELF_HEALED`, `HEAL_FAILED`, `DEMO_BLOB_DELETED`.
 
 The DGCA crawler needs Playwright (`pip install playwright && playwright install chromium`). Without it, the crawl
-reports the DGCA crawler as skipped instead of failing. CERT-In uses plain httpx.
+reports the DGCA crawler as failed. CERT-In uses plain httpx. The demo delete endpoint removes only the blob; the document row stays registered so the watchdog can restore the blob.
 
 ## Agent 2: how it works
 | Step | What happens | Why |
@@ -189,13 +196,16 @@ One row per obligation (`UNIQUE(obligation_id)`). Compliant obligations are stor
 finished are listed in `pending_mapping`. Unchanged inputs are skipped through a fingerprint, so a re-run costs no tokens. `stale` marks rows whose obligation was re-mapped later.
 Control register columns added for this agent: `automation_level` (AUTOMATED/HYBRID/MANUAL), `evidence_source`, `last_evidence_at`, `test_result` (PASSED/FAILED/NOT_TESTED).
 
-## Agent 5: Regulatory Change Impact & Remediation
+## Agent 5: Policy Drafting
+`POST /api/policy-drafts/{document_id}` accepts an `obligation_id`, required `effective_date`, and optional mapped `policy_doc_code`/`expiry_date`. The obligation must have a mapped active policy and an assessed non-compliant gap. It generates an evidenced policy-section, SOP and control update and stores it as an Agent 7 `DRAFT` version. It is not effective until Agent 6 approves the `KNOWLEDGE_VERSION` review and Agent 7 publishes it. Azure model 404 errors mean the configured deployment does not exist in the selected Azure resource; update the deployment setting before retrying.
+
+## Supplemental: Regulatory Change Impact & Remediation
 `POST /api/impact-analysis/{document_id}[?force=true&run_in_background=true&compare_to_document_id=N]`,
 `GET /api/impact-analysis/{document_id}[?risk_rating=&change_type=]`, `GET /api/remediation-tasks/{document_id}[?status=&priority=&owner_team=]`.
 Runs automatically after Agent 4 (`AUTO_IMPACT_AFTER_ASSESSMENT`). Regulators profiled for GPT-4o: DGCA, BCAS, CERT-IN, DPDP, ICAO, IATA (any other regulator still works, without a profile).
 
 Where "previous regulation" comes from: Agent 2 replaces a document's obligations when a new file version is extracted. Just before it does, it now copies the old
-obligations and the controls / systems they were mapped to into `regulation_obligation_versions` (last `OBLIGATION_VERSIONS_KEEP` versions). Agent 5 diffs the newest copy
+obligations and the controls / systems they were mapped to into `regulation_obligation_versions` (last `OBLIGATION_VERSIONS_KEEP` versions). The supplemental impact workflow diffs the newest copy
 against the current obligations. The first version of a document has nothing to compare, so every obligation counts as NEW_OBLIGATION (`IMPACT_FIRST_VERSION_AS_NEW=false` to skip).
 `compare_to_document_id` compares against another document instead (for example a new circular that supersedes an old one).
 
@@ -263,3 +273,6 @@ pytest -q tests                                   # unit tests (no DB, no OpenAI
 TEST_DATABASE_URL=postgresql://... pytest -q tests  # + Agent 1→2→3→4 through the API: fake regulator site,
                                                     #   temp-folder blob, fake OpenAI (wipes that DB)
 ```
+
+## Agents 6–10
+Follow [API_AND_TEST_GUIDE.md](./API_AND_TEST_GUIDE.md) for a safe, staged test of review/approval (Agent 6), governance and publication (Agent 7), grounded Copilot (Agent 8), bounded personal-data discovery (Agent 9), and repository self-healing (Agent 10). Use only disposable test data and authorized sources.

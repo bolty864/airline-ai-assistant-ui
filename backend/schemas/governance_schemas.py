@@ -17,6 +17,18 @@ class VersionCreateRequest(BaseModel):
     search_text: str | None = None
 
 
+class ImportPolicyRequest(BaseModel):
+    effective_date: date
+    expiry_date: date | None = None
+
+
+class ImportablePolicyOut(BaseModel):
+    doc_code: str
+    title: str
+    version_tag: str | None
+    section_count: int
+
+
 class PublishRequest(BaseModel):
     version_id: int = Field(gt=0)
     published_by: str = Field(min_length=1, max_length=100)
@@ -53,6 +65,15 @@ class GovernanceVersionOut(BaseModel):
     created_at: datetime | None
 
 
+class PolicyImportOut(BaseModel):
+    version: GovernanceVersionOut
+    source_doc_code: str
+    source_fingerprint: str
+    section_count: int
+    already_imported: bool
+    content: dict[str, Any]
+
+
 class PublicationHistoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -69,3 +90,10 @@ class PublicationHistoryOut(BaseModel):
 class GovernanceSearchOut(BaseModel):
     version: GovernanceVersionOut
     score: float
+
+
+class KnowledgeBaseDocumentOut(BaseModel):
+    filename: str
+    container: str
+    sha256: str
+    content: str

@@ -49,9 +49,42 @@ class BlobSource:
         return f"{self.container_name}/{self.prefix}{path}"
 
 
+class CompositeSource:
+    def __init__(self, *sources):
+        self.sources = sources
+        self._owners: dict[str, object] = {}
+
+    async def list(self) -> list[str]:
+        self._owners = {}
+        for source in self.sources:
+            for path in await source.list():
+                self._owners.setdefault(path, source)
+        return list(self._owners)
+
+    async def read(self, path: str) -> bytes:
+        source = self._owners.get(path)
+        if source is None:
+            raise FileNotFoundError(f"Enterprise source path was not listed: {path}")
+        return await source.read(path)
+
+    def blob_path(self, path: str) -> str:
+        source = self._owners.get(path)
+        if source is None:
+            raise FileNotFoundError(f"Enterprise source path was not listed: {path}")
+        return source.blob_path(path)
+
+
 def make_source(s: Settings):
     if s.enterprise_source == "blob":
         if not s.blob_connection_string:
             raise RuntimeError("ENTERPRISE_SOURCE=blob needs AZURE_STORAGE_CONNECTION_STRING")
-        return BlobSource(s.blob_connection_string, s.blob_container, s.blob_prefix)
-    return LocalSource(s.enterprise_local_path)
+        enterprise = BlobSource(s.blob_connection_string, s.blob_container, s.blob_prefix)
+    else:
+        enterprise = LocalSource(s.enterprise_local_path)
+    if not s.blob_connection_string:
+        return enterprise
+    knowledge_base = BlobSource(s.blob_connection_string, s.base_blob_container)
+    if (isinstance(enterprise, BlobSource) and s.blob_container == s.base_blob_container
+            and not s.blob_prefix.strip("/")):
+        return enterprise
+    return CompositeSource(knowledge_base, enterprise)

@@ -1,14 +1,23 @@
+import io
+import logging
+
 from fastapi import APIRouter, Depends, Query, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import StreamingResponse
 
 from agents.knowledge_governance_agent import KnowledgeGovernanceAgent
+from agents.knowledge_policy_import_agent import KnowledgePolicyImportAgent
 from database import get_session
 from schemas.governance_schemas import (
-    ArchiveRequest, GovernanceSearchOut, GovernanceVersionOut, PublicationHistoryOut,
-    PublishRequest, RollbackRequest, VersionCreateRequest,
+    ArchiveRequest, GovernanceSearchOut, GovernanceVersionOut, ImportablePolicyOut, ImportPolicyRequest,
+    KnowledgeBaseDocumentOut, PolicyImportOut, PublicationHistoryOut, PublishRequest, RollbackRequest,
+    VersionCreateRequest,
 )
+from services.blob_storage import BlobNotFoundError, BlobStorageService
+from services.governance_exceptions import GovernanceError, GovernanceNotFoundError, GovernanceServiceUnavailableError
+from services.knowledge_base_document_service import DOCX_CONTENT_TYPE, KnowledgeBaseDocumentService
 from settings import Settings, get_settings
 
+log = logging.getLogger("aerocomply.governance")
 router = APIRouter(prefix="/api/governance", tags=["Agent 7 - Knowledge Base Governance"])
 
 
@@ -17,6 +26,106 @@ def get_governance_agent(
     settings: Settings = Depends(get_settings),
 ) -> KnowledgeGovernanceAgent:
     return KnowledgeGovernanceAgent(session, settings)
+
+
+def get_policy_import_agent(
+    session=Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> KnowledgePolicyImportAgent:
+    return KnowledgePolicyImportAgent(session, settings)
+
+
+def get_knowledge_base_document_service(
+    settings: Settings = Depends(get_settings),
+) -> KnowledgeBaseDocumentService:
+    return KnowledgeBaseDocumentService(BlobStorageService(settings), settings)
+
+
+@router.get("/knowledge-base/document", response_model=KnowledgeBaseDocumentOut)
+async def get_knowledge_base_document(
+    document: KnowledgeBaseDocumentService = Depends(get_knowledge_base_document_service),
+):
+    try:
+        return await document.get_document()
+    except GovernanceError:
+        raise
+    except BlobNotFoundError:
+        raise
+    except Exception as exc:
+        log.error("Could not read the knowledge-base DOCX", extra={"error_type": type(exc).__name__})
+        raise GovernanceServiceUnavailableError(
+            f"Could not read the knowledge-base DOCX: {type(exc).__name__}"
+        ) from exc
+
+
+@router.get("/knowledge-base/document/download")
+async def download_knowledge_base_document(
+    document: KnowledgeBaseDocumentService = Depends(get_knowledge_base_document_service),
+):
+    try:
+        data = await document.download_document()
+    except BlobNotFoundError:
+        raise
+    except Exception as exc:
+        log.error("Could not download the knowledge-base DOCX", extra={"error_type": type(exc).__name__})
+        raise GovernanceServiceUnavailableError(
+            f"Could not download the knowledge-base DOCX: {type(exc).__name__}"
+        ) from exc
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type=DOCX_CONTENT_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{document.filename}"'},
+    )
+
+
+@router.get("/knowledge-base/drafts/{version_id}/download")
+async def download_knowledge_base_draft(
+    version_id: int,
+    agent: KnowledgeGovernanceAgent = Depends(get_governance_agent),
+    document: KnowledgeBaseDocumentService = Depends(get_knowledge_base_document_service),
+):
+    version = await agent.versions.get(version_id)
+    if version is None:
+        raise GovernanceNotFoundError("Knowledge version not found")
+    reference = (version.content or {}).get("knowledge_base_document")
+    if not reference:
+        raise GovernanceNotFoundError("This knowledge version has no staged DOCX draft")
+    try:
+        data = await document.download_draft(reference)
+    except GovernanceError:
+        raise
+    except BlobNotFoundError as exc:
+        raise GovernanceNotFoundError("The staged knowledge-base draft file is missing") from exc
+    except Exception as exc:
+        log.error("Could not download the staged knowledge-base draft",
+                  extra={"version_id": version_id, "error_type": type(exc).__name__})
+        raise GovernanceServiceUnavailableError(
+            f"Could not download the staged knowledge-base draft: {type(exc).__name__}"
+        ) from exc
+    filename = reference["draft_blob_path"].rsplit("/", 1)[-1]
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type=DOCX_CONTENT_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/policies", response_model=list[ImportablePolicyOut])
+async def list_importable_policies(
+    agent: KnowledgePolicyImportAgent = Depends(get_policy_import_agent),
+):
+    return await agent.list_policies()
+
+
+@router.post("/import-policy/{doc_code}", response_model=PolicyImportOut, status_code=status.HTTP_201_CREATED)
+async def import_policy_for_copilot(
+    doc_code: str,
+    body: ImportPolicyRequest,
+    agent: KnowledgePolicyImportAgent = Depends(get_policy_import_agent),
+):
+    result = await agent.import_policy(doc_code, body.effective_date, body.expiry_date)
+    result["version"] = GovernanceVersionOut.model_validate(result["version"])
+    return PolicyImportOut(**result)
 
 
 @router.post("/version", response_model=GovernanceVersionOut, status_code=status.HTTP_201_CREATED)

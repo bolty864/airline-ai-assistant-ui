@@ -1,65 +1,399 @@
-import { Alert, Box, Card, CardContent, Stack, Typography } from '@mui/material';
-import { PageHeader, Panel, LoadState, EmptyState } from '../components/common.jsx';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Box, Button, Card, CardContent, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { PageHeader, Panel, LoadState, EmptyState, StatusChip } from '../components/common.jsx';
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
+import { api } from '../services/api.js';
+
+const ANALYST = { name: 'demo-analyst', role: 'ANALYST' };
+const OFFICER = { name: 'demo-compliance-officer', role: 'COMPLIANCE_OFFICER' };
+
+function isGap(gap) {
+  const type = (gap?.gap_type ?? '').trim().toLowerCase();
+  return gap && type !== 'no gap' && type !== 'compliant';
+}
+
+function getPolicyDocCode(policy) {
+  return policy.code?.split('#')[0] ?? '';
+}
+
+function contentLines(content) {
+  if (!content) return [];
+  return [
+    ['Policy update', content.policy_section],
+    ['SOP update', content.sop_update],
+    ['Control update', content.control_update],
+    ['Rationale', content.rationale],
+  ].filter(([, text]) => text);
+}
 
 export default function PolicyDrafts() {
-  const ws = useWorkspace(['impacts']);
+  const ws = useWorkspace(['documents', 'obligations', 'gaps', 'impacts']);
+  const [policies, setPolicies] = useState([]);
+  const [policyError, setPolicyError] = useState(null);
+  const [importPolicyCode, setImportPolicyCode] = useState('');
+  const [draftPolicyCode, setDraftPolicyCode] = useState('');
+  const [obligationKey, setObligationKey] = useState('');
+  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().slice(0, 10));
+  const [artifact, setArtifact] = useState(null);
+  const [review, setReview] = useState(null);
+  const [reviewStatus, setReviewStatus] = useState(null);
+  const [remarks, setRemarks] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
 
-  // Current policy provisions taken from the mapping impact data
-  const provisions = [];
-  const seen = new Set();
-  ws.impacts.forEach((imp) => {
-    (imp.policies ?? []).forEach((p) => {
-      const key = `${p.code}-${p.section}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      provisions.push({ ...p, key, doc_code: imp.doc_code, clause: imp.clause });
+  useEffect(() => {
+    let active = true;
+    api.governancePolicies().then((items) => {
+      if (active) {
+        setPolicies(items);
+        setImportPolicyCode((current) => current || items[0]?.doc_code || '');
+      }
+    }).catch((error) => {
+      if (active) setPolicyError(error.message);
     });
-  });
+    return () => { active = false; };
+  }, []);
+
+  const draftableObligations = useMemo(() => ws.obligations.flatMap((obligation) => {
+    const document = ws.documents.find((item) => item.doc_code === obligation.doc_code);
+    const gap = ws.gaps.find((item) => item.obligation_id === obligation.id && isGap(item));
+    const impact = ws.impacts.find((item) => item.doc_code === obligation.doc_code
+      && item.obligation_id === obligation.id);
+    const mappedPolicies = (impact?.policies ?? []).filter((policy) => getPolicyDocCode(policy));
+    if (!document || !gap || mappedPolicies.length === 0) return [];
+    return [{ obligation, document, gap, impact, mappedPolicies }];
+  }), [ws.obligations, ws.documents, ws.gaps, ws.impacts]);
+
+  const selected = draftableObligations.find(
+    (item) => `${item.document.id}:${item.obligation.id}` === obligationKey,
+  ) ?? draftableObligations[0];
+
+  const resetReview = () => {
+    setReview(null);
+    setReviewStatus(null);
+    setRemarks('');
+  };
+
+  const generateDraft = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setMessage(null);
+    resetReview();
+    try {
+      const selectedPolicy = draftPolicyCode || getPolicyDocCode(selected.mappedPolicies[0]);
+      const result = await api.generatePolicyDraft(selected.document.id, {
+        obligation_id: selected.obligation.id,
+        effective_date: effectiveDate,
+        ...(selectedPolicy ? { policy_doc_code: selectedPolicy } : {}),
+      });
+      setArtifact(result);
+      setMessage({ severity: 'success', text: `Draft ${result.version} was created and is not effective yet.` });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importPolicy = async () => {
+    if (!importPolicyCode) return;
+    setBusy(true);
+    setMessage(null);
+    resetReview();
+    try {
+      const result = await api.importPolicyForCopilot(importPolicyCode, { effective_date: effectiveDate });
+      setArtifact({
+        version_id: result.version.id,
+        version: result.version.version_number,
+        version_status: result.version.version_status,
+        policy_doc_code: result.source_doc_code,
+        policy_title: result.content.policy_title,
+        effective_date: result.version.effective_date,
+        content: result.content,
+        sources: [{ policy_doc_code: result.source_doc_code, sections: result.section_count }],
+      });
+      setMessage({
+        severity: 'success',
+        text: result.already_imported
+          ? 'This exact policy version is already in the knowledge workflow.'
+          : 'Policy content was copied into a draft knowledge version for human review.',
+      });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitForReview = async () => {
+    if (!artifact) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.createReview({
+        entity_type: 'KNOWLEDGE_VERSION',
+        entity_id: artifact.version_id,
+        notes: `Review policy knowledge version ${artifact.version}.`,
+      }, ANALYST);
+      setReview(result);
+      setReviewStatus(result.review_status);
+      setMessage({ severity: 'success', text: `Submitted as review ${result.id}.` });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startReview = async () => {
+    if (!review) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.startReview(review.id, OFFICER);
+      setReviewStatus(result.review_status);
+      setMessage({ severity: 'info', text: 'Review started. Verify the policy and citations before approving.' });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const approveDraft = async () => {
+    if (!review || remarks.trim().length < 5) {
+      setMessage({ severity: 'warning', text: 'Enter at least five characters of approval remarks.' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.approveReview(review.id, remarks.trim(), OFFICER);
+      setReviewStatus(result.review_status);
+      setMessage({ severity: 'success', text: 'Agent 6 approval recorded. Publish through Agent 7 when ready.' });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const publishApproved = async () => {
+    if (!artifact || reviewStatus !== 'APPROVED') return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const published = await api.publishGovernanceVersion(
+        artifact.version_id,
+        OFFICER.name,
+        remarks.trim(),
+      );
+      setArtifact((current) => ({ ...current, version_status: published.version_status }));
+      setMessage({
+        severity: published.version_status === 'PUBLISHED' ? 'success' : 'info',
+        text: published.version_status === 'PUBLISHED'
+          ? 'Published. The approved knowledge-base DOCX was replaced and Agent 3 was asked to re-index it.'
+          : 'Approved and scheduled. The approved knowledge-base DOCX will be replaced on its effective date.',
+      });
+    } catch (error) {
+      setMessage({ severity: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
-      <PageHeader eyebrow="Remediation" title="AI policy drafts" subtitle="Current policy text linked to regulation obligations" />
+      <PageHeader
+        eyebrow="Policy lifecycle"
+        title="Policy drafting & knowledge approval"
+        subtitle="Import a company policy for Copilot, or draft an update from an assessed regulatory gap."
+      />
 
-      <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
-        The API does not yet expose a draft endpoint, so AI drafts cannot be shown. The current provisions below come from the mapping data.
+      <Alert severity="warning" sx={{ mb: 2 }}>
+        Demo reviewer identities are placeholders, not authentication. Published knowledge is made available to Copilot;
+        only import company-approved content in production.
       </Alert>
+      {message && <Alert severity={message.severity} sx={{ mb: 2 }}>{message.text}</Alert>}
+      {policyError && <Alert severity="error" sx={{ mb: 2 }}>Could not load indexed policies: {policyError}</Alert>}
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '320px 1fr' }, gap: 2 }}>
-          <Card>
-            <CardContent>
-              <Typography variant="subtitle2" fontWeight={700} mb={1}>Linked provisions</Typography>
-              {provisions.length === 0 && <EmptyState text="No policy provisions linked yet." />}
-              <Stack spacing={1}>
-                {provisions.map((p) => (
-                  <Box key={p.key} sx={{ p: 1.5, borderRadius: 2, bgcolor: '#F6F4F5' }}>
-                    <Typography variant="body2" fontWeight={700}>{p.name}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      s.{p.section ?? '—'} · {p.heading ?? ''} · {p.doc_code}
-                    </Typography>
-                  </Box>
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mb: 2 }}>
+          <Panel title="Import an indexed company policy into Copilot knowledge">
+            <Stack spacing={2}>
+              {policies.length === 0 ? (
+                <EmptyState text="No active policy indexed. Add a policy under ENTERPRISE_LOCAL_PATH/policies and run Agent 3 repository ingest." />
+              ) : (
+                <>
+                  <TextField select label="Indexed policy" value={importPolicyCode} onChange={(event) => setImportPolicyCode(event.target.value)} fullWidth>
+                    {policies.map((policy) => (
+                      <MenuItem key={policy.doc_code} value={policy.doc_code}>
+                        {policy.title} ({policy.version_tag ?? 'unversioned'} · {policy.section_count} sections)
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    label="Effective date"
+                    type="date"
+                    value={effectiveDate}
+                    onChange={(event) => setEffectiveDate(event.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                  <Button variant="outlined" disabled={busy || !importPolicyCode || !effectiveDate} onClick={importPolicy}>
+                    Import policy for review
+                  </Button>
+                </>
+              )}
+            </Stack>
+          </Panel>
 
-          <Panel title="Current provision">
-            {provisions.length === 0 ? (
-              <EmptyState text="Select a provision once mapping is available." />
-            ) : (
-              <Stack spacing={2}>
-                {provisions.map((p) => (
-                  <Box key={p.key} sx={{ p: 2, borderRadius: 2, border: '1px solid #E3DDE0', bgcolor: '#FFFFFF' }}>
-                    <Typography variant="overline" color="text.secondary">{p.name} · s.{p.section ?? '—'}</Typography>
-                    <Typography variant="body2">{p.current_provision || 'No provision text returned.'}</Typography>
-                    <Typography variant="caption" color="text.secondary">Rationale: {p.rationale ?? '—'}</Typography>
-                  </Box>
-                ))}
-              </Stack>
-            )}
+          <Panel title="Draft an update from a regulatory gap">
+            <Stack spacing={2}>
+              {draftableObligations.length === 0 ? (
+                <EmptyState text="No mapped obligations with an assessed gap yet. Run Agents 1–4 first." />
+              ) : (
+                <>
+                  <TextField
+                    select
+                    label="Obligation and gap"
+                    value={selected ? `${selected.document.id}:${selected.obligation.id}` : ''}
+                    onChange={(event) => {
+                      setObligationKey(event.target.value);
+                      setDraftPolicyCode('');
+                    }}
+                    fullWidth
+                  >
+                    {draftableObligations.map(({ obligation, document, gap }) => (
+                      <MenuItem key={`${document.id}:${obligation.id}`} value={`${document.id}:${obligation.id}`}>
+                        {document.doc_code} · {obligation.clause_ref ?? 'Clause n/a'} · {gap.gap_type}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  {selected && (
+                    <>
+                      <Typography variant="body2">{selected.obligation.obligation_text}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Gap: {selected.gap.gap_type} · risk {selected.gap.risk_rating} · coverage {selected.gap.coverage_score}%
+                      </Typography>
+                      <TextField
+                        select
+                        label="Mapped policy"
+                        value={draftPolicyCode || getPolicyDocCode(selected.mappedPolicies[0])}
+                        onChange={(event) => setDraftPolicyCode(event.target.value)}
+                        fullWidth
+                      >
+                        {[...new Set(selected.mappedPolicies.map(getPolicyDocCode))].map((code) => (
+                          <MenuItem key={code} value={code}>{code}</MenuItem>
+                        ))}
+                      </TextField>
+                      <Button variant="contained" disabled={busy || !effectiveDate} onClick={generateDraft}>
+                        Generate policy / SOP / control draft
+                      </Button>
+                    </>
+                  )}
+                </>
+              )}
+            </Stack>
           </Panel>
         </Box>
+
+        {artifact && (
+          <Card sx={{ mb: 2 }}>
+            <CardContent>
+              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                <Box>
+                  <Typography variant="h6" fontWeight={700}>{artifact.policy_title}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {artifact.policy_doc_code} · {artifact.version} · effective {artifact.effective_date}
+                  </Typography>
+                </Box>
+                <StatusChip value={artifact.version_status} />
+              </Stack>
+              <Divider sx={{ my: 2 }} />
+              <Stack spacing={2}>
+                {contentLines(artifact.content).map(([label, text]) => (
+                  <Box key={label}>
+                    <Typography variant="subtitle2" fontWeight={700}>{label}</Typography>
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{text}</Typography>
+                  </Box>
+                ))}
+                {artifact.content.sections?.map((section, index) => (
+                  <Box key={`${section.section_ref}-${index}`}>
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      {section.section_ref ? `${section.section_ref} ` : ''}{section.heading}
+                    </Typography>
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{section.text}</Typography>
+                  </Box>
+                ))}
+                {artifact.content.action_plan?.length > 0 && (
+                  <Box>
+                    <Typography variant="subtitle2" fontWeight={700}>Action plan</Typography>
+                    {artifact.content.action_plan.map((item, index) => (
+                      <Typography key={`${item.task}-${index}`} variant="body2">
+                        • {item.task} — {item.owner || 'Owner to be assigned'}; evidence: {item.evidence || 'not specified'}
+                      </Typography>
+                    ))}
+                  </Box>
+                )}
+              </Stack>
+
+              {artifact.sources?.length > 0 && (
+                <Alert severity="info" sx={{ mt: 2 }}>
+                  Source: {artifact.sources.map((source) => (
+                    `${source.document ?? source.policy_doc_code ?? 'policy'}${source.clause_ref ? ` § ${source.clause_ref}` : ''}`
+                  )).join('; ')}
+                </Alert>
+              )}
+
+              <Divider sx={{ my: 2 }} />
+              {artifact.content.knowledge_base_document && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  The approved company DOCX remains unchanged until Agent 7 publishes this reviewed draft.
+                  <Button
+                    component="a"
+                    href={api.knowledgeBaseDraftDownloadUrl(artifact.version_id)}
+                    size="small"
+                    sx={{ ml: 1 }}
+                  >
+                    Download {artifact.content.knowledge_base_document.draft_blob_path.split('/').pop()}
+                  </Button>
+                </Alert>
+              )}
+              {!review ? (
+                <Button variant="outlined" disabled={busy} onClick={submitForReview}>Submit to Agent 6 review</Button>
+              ) : (
+                <Stack spacing={1.5}>
+                  <Typography variant="body2">
+                    Review {review.id}: <StatusChip value={reviewStatus} />
+                  </Typography>
+                  {reviewStatus === 'PENDING' && (
+                    <Button variant="outlined" disabled={busy} onClick={startReview}>Start officer review</Button>
+                  )}
+                  {reviewStatus === 'UNDER_REVIEW' && (
+                    <>
+                      <TextField
+                        label="Approval remarks"
+                        value={remarks}
+                        onChange={(event) => setRemarks(event.target.value)}
+                        inputProps={{ maxLength: 4000 }}
+                        multiline
+                        minRows={2}
+                      />
+                      <Button variant="contained" color="success" disabled={busy || remarks.trim().length < 5} onClick={approveDraft}>
+                        Approve draft
+                      </Button>
+                    </>
+                  )}
+                  {reviewStatus === 'APPROVED' && (
+                    <Button variant="contained" disabled={busy} onClick={publishApproved}>
+                      Publish approved version to Agent 8
+                    </Button>
+                  )}
+                </Stack>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </LoadState>
     </>
   );

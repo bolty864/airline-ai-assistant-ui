@@ -128,11 +128,14 @@ class BlobStorageService:
 
     def _split(self, blob_path: str) -> tuple[str, str]:
         path = blob_path.lstrip("/")
-        default = self.settings.regulatory_blob_container
         first, _, rest = path.partition("/")
-        if rest and first == default:
+        known_containers = {
+            self.settings.regulatory_blob_container,
+            self.settings.knowledge_base_blob_container,
+        }
+        if rest and first in known_containers:
             return first, rest
-        return default, path
+        return self.settings.regulatory_blob_container, path
 
     def _blob_client(self, blob_path: str):
         from azure.storage.blob import BlobClient

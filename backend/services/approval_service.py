@@ -12,7 +12,7 @@ from services.audit_service import AuditService
 from services.review_entities import get_spec
 from services.review_exceptions import (DependencyNotApprovedError, EscalationLimitError,
                                         InvalidTransitionError, PermissionDeniedError,
-                                        SegregationOfDutiesError, StaleReviewError)
+                                        ReviewValidationError, SegregationOfDutiesError, StaleReviewError)
 from services.review_workflow import (ACTIONABLE_STATUSES, Actor, CommentType, Decision, DECISION_ACTION,
                                       DECISION_COMMENT_TYPE, DECISION_TARGET, Lifecycle, ReviewAction,
                                       ReviewStatus, ensure_transition, utcnow)
@@ -75,6 +75,9 @@ class ApprovalService:
             raise SegregationOfDutiesError("The submitter cannot decide their own review")
 
         spec = get_spec(review.entity_type)
+        is_knowledge_version = review.entity_type == "KNOWLEDGE_VERSION"
+        if is_knowledge_version and publish:
+            raise ReviewValidationError("Knowledge versions are published by Agent 7, not by the review action")
         await self._require_stable(review, spec)
         target = DECISION_TARGET[decision]
         ensure_transition(review.review_status, target)
@@ -94,7 +97,8 @@ class ApprovalService:
         await self.audit.record(review.id, DECISION_ACTION[decision], actor.user_id, remarks=remarks,
                                 from_status=old_status, to_status=review.review_status)
 
-        should_publish = self.settings.review_auto_publish_on_approval if publish is None else publish
+        should_publish = (False if is_knowledge_version else
+                          self.settings.review_auto_publish_on_approval if publish is None else publish)
         if target == ReviewStatus.APPROVED and should_publish:
             await self.publish(review.id, actor)
         return review

@@ -96,7 +96,7 @@ class ScanResult(BaseModel):
 
 
 class CrawlTriggerRequest(BaseModel):
-    regulators: list[str] = ["DGCA", "CERT-IN"]
+    regulators: list[str] = ["DGCA", "BCAS", "ICAO", "IATA", "CERT-IN", "DPDP"]
     max_items: int = Field(2, ge=1, le=20)
 
 
@@ -120,4 +120,7 @@ class HealthResponse(BaseModel):
     watchdog_active: bool
     watchdog_interval_seconds: int
     llm_configured: bool
+    embedding_configured: bool
+    llm_deployment: str
+    embedding_deployment: str
     timestamp: datetime

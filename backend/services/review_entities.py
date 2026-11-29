@@ -112,6 +112,17 @@ SPECS: dict[EntityType, EntitySpec] = {
         priority_column="priority",
         parent=ParentRef(EntityType.IMPACT_ANALYSIS, "impact_id"),
     ),
+    EntityType.KNOWLEDGE_VERSION: EntitySpec(
+        entity_type=EntityType.KNOWLEDGE_VERSION,
+        table="knowledge_versions",
+        content_columns=("version_number", "effective_date", "expiry_date", "content", "search_text"),
+        document_expr=(
+            "CASE WHEN e.content->>'source_document_id' ~ '^[0-9]+$' "
+            "THEN (e.content->>'source_document_id')::INTEGER ELSE NULL END"
+        ),
+        title=lambda r: f"Policy draft {r.get('version_number')}: "
+        f"{_clip((r.get('content') or {}).get('policy_title'))}",
+    ),
 }
 
 

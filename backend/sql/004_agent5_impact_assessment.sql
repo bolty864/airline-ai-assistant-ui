@@ -1,5 +1,5 @@
 -- =====================================================================
--- Agent 5: Regulatory Change Impact & Remediation Agent
+-- Supplemental regulatory change impact and remediation workflow
 -- Run AFTER 001, 002 and 003. Safe to re-run.
 -- =====================================================================
 

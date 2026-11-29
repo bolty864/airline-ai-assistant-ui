@@ -56,6 +56,7 @@ class Settings:
     blob_connection_string: str | None
     blob_container: str
     blob_prefix: str
+    base_blob_container: str
 
 
 def _psycopg_url(url: str) -> str:
@@ -96,4 +97,5 @@ def load_settings() -> Settings:
         blob_connection_string=os.getenv("AZURE_STORAGE_CONNECTION_STRING") or None,
         blob_container=os.getenv("ENTERPRISE_BLOB_CONTAINER", "enterprise"),
         blob_prefix=os.getenv("ENTERPRISE_BLOB_PREFIX", ""),
+        base_blob_container=os.getenv("BASE_BLOB_CONTAINER", "knowledge-base"),
     )

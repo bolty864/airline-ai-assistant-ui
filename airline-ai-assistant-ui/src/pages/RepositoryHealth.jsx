@@ -121,7 +121,9 @@ export default function RepositoryHealth() {
                 <Stack direction="row" justifyContent="space-between"><Typography variant="body2">Storage mode</Typography><Typography variant="body2" fontWeight={700}>{health.storage_mode}</Typography></Stack>
                 <Stack direction="row" justifyContent="space-between"><Typography variant="body2">Watchdog</Typography><StatusChip value={health.watchdog_active ? 'Self-Healing' : 'ERROR'} /></Stack>
                 <Stack direction="row" justifyContent="space-between"><Typography variant="body2">Watchdog interval</Typography><Typography variant="body2" fontWeight={700}>{health.watchdog_interval_seconds}s</Typography></Stack>
-                <Stack direction="row" justifyContent="space-between"><Typography variant="body2">LLM</Typography><StatusChip value={health.llm_configured ? 'Running' : 'ERROR'} /></Stack>
+                <Stack direction="row" justifyContent="space-between"><Typography variant="body2">LLM deployment</Typography><Typography variant="body2" fontWeight={700}>{health.llm_configured ? health.llm_deployment : 'Not configured'}</Typography></Stack>
+                <Stack direction="row" justifyContent="space-between"><Typography variant="body2">Embedding deployment</Typography><Typography variant="body2" fontWeight={700}>{health.embedding_configured ? health.embedding_deployment : 'Not configured'}</Typography></Stack>
+                <Typography variant="caption" color="text.secondary">Configuration is displayed; Azure deployment availability is verified by an API request.</Typography>
               </Stack>
             ) : (
               <Typography variant="body2" color="text.secondary">Health endpoint unavailable.</Typography>

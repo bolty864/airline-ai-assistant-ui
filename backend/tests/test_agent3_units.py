@@ -1,6 +1,7 @@
 """Agent 3 unit tests (no DB, no LLM)."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 
@@ -36,6 +37,26 @@ def test_chunker_keeps_clause_refs():
     retention = [c for c in chunks if "Retention" in c.heading][0]
     assert retention.section_ref in {"4", "4.1"}
     assert "3 years" in retention.content
+
+
+def test_demo_airline_policy_and_registers_are_indexable():
+    policy_path = "policies/AeroComply_Airline_Compliance_Policy_v1_APPROVED.md"
+    info = parse_filename(policy_path)
+    assert info is not None
+    assert info.doc_code == "AEROCOMPLY_AIRLINE_COMPLIANCE_POLICY"
+    assert info.version_tag == "v1.0"
+    assert info in select_publishable([policy_path])
+
+    text = (ROOT / "sample_data/enterprise" / policy_path).read_text(encoding="utf-8")
+    title, chunks = chunk_document(text.splitlines())
+    assert title == "DEMO ONLY - Airline Compliance Policy"
+    assert any("illustrative passenger-record retention target" in chunk.content for chunk in chunks)
+
+    registers = ROOT / "sample_data/enterprise/control_registers"
+    controls = json.loads((registers / "demo_controls.json").read_text(encoding="utf-8"))
+    systems = json.loads((registers / "demo_systems.json").read_text(encoding="utf-8"))
+    assert {control["control_code"] for control in controls} == {"DEMO-RET-001", "DEMO-ACCESS-001"}
+    assert systems[0]["system_code"] == "DEMO_PASSENGER_RECORDS"
 
 
 def test_long_section_is_split():

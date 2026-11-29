@@ -8,7 +8,7 @@ from schemas.self_healing_schemas import (
 )
 from settings import Settings, get_settings
 
-router = APIRouter(prefix="/api/self-healing", tags=["Agent 9 - Repository Self-Healing"])
+router = APIRouter(prefix="/api/self-healing", tags=["Agent 10 - Self-Healing Repository"])
 
 
 def get_self_healing_agent(
