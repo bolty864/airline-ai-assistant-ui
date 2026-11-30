@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     gap_require_evidence: bool = True         # controls without an evidence source get an Evidence Missing gap
 
     # Agent 5: policy drafting; change impact/remediation is supplemental
-    policy_drafting_max_completion_tokens: int = 1400
+    policy_drafting_max_completion_tokens: int = 3000
     impact_concurrency: int = 4
     impact_max_completion_tokens: int = 1000
     impact_match_threshold: float = 0.55      # similarity needed to treat an old and a new clause as the same obligation

@@ -120,13 +120,13 @@ class KnowledgeBaseDocumentService:
                 if task:
                     owner = str(item.get("owner") or "Owner to be assigned").strip()
                     evidence = str(item.get("evidence") or "Evidence not specified").strip()
-                    document.add_paragraph(f"{task} - Owner: {owner}; evidence: {evidence}", style="List Bullet")
+                    document.add_paragraph(f"- {task} - Owner: {owner}; evidence: {evidence}")
         sources = content.get("sources") or []
         if sources:
             document.add_heading("Regulatory sources", level=3)
             for source in sources:
                 citation = source.get("citation") or source.get("document") or "Source not specified"
-                document.add_paragraph(str(citation), style="List Bullet")
+                document.add_paragraph(f"- {citation}")
 
         buffer = io.BytesIO()
         document.save(buffer)

@@ -8,7 +8,7 @@ import pytest
 from agents.policy_drafting_agent import PolicyDraftRequestError, PolicyDraftingAgent
 from models import ComplianceObligation, RegulatoryDocument
 from schemas.policy_drafting_schemas import PolicyDraftRequest
-from services.policy_drafting_service import PolicyDraftingService
+from services.policy_drafting_service import PolicyDraftGenerationError, PolicyDraftingService
 from settings import Settings
 
 
@@ -43,6 +43,27 @@ def test_policy_draft_validation_rejects_empty_policy_section():
             "action_plan": [],
             "rationale": "",
         })
+
+
+def test_new_policy_section_requires_an_operative_sentence():
+    raw = {
+        "policy_section": "New Policy Section: Compliance with orders",
+        "sop_update": "",
+        "control_update": "",
+        "action_plan": [],
+        "rationale": "",
+    }
+
+    with pytest.raises(ValueError, match="complete policy sentence"):
+        PolicyDraftingService.validate(raw, require_operative_clause=True)
+
+    raw["policy_section"] += ": CARE Airlines shall comply with each applicable order issued to it."
+    assert "shall comply" in PolicyDraftingService.validate(
+        raw, require_operative_clause=True,
+    )["policy_section"]
+    raw["control_update"] = "Perform quarterly checks"
+    with pytest.raises(ValueError, match="unsupported SOP, control, or action-plan"):
+        PolicyDraftingService.validate(raw, require_operative_clause=True)
 
 
 def test_policy_draft_validation_rejects_non_object_response():
@@ -168,7 +189,10 @@ def test_policy_drafting_service_uses_structured_response_and_returns_usage():
         async def create(self, **kwargs):
             self.request = kwargs
             return SimpleNamespace(
-                choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(self.payload)))],
+                choices=[SimpleNamespace(
+                    finish_reason="stop",
+                    message=SimpleNamespace(content=json.dumps(self.payload)),
+                )],
                 usage=SimpleNamespace(prompt_tokens=42, completion_tokens=18),
             )
 
@@ -182,3 +206,21 @@ def test_policy_drafting_service_uses_structured_response_and_returns_usage():
     assert client.request["max_completion_tokens"] == settings.policy_drafting_max_completion_tokens
     assert client.request["reasoning_effort"] == "low"
     assert "max_tokens" not in client.request and "temperature" not in client.request
+
+
+def test_policy_drafting_service_reports_truncated_model_output():
+    class TruncatedClient:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+        async def create(self, **_kwargs):
+            return SimpleNamespace(
+                choices=[SimpleNamespace(
+                    finish_reason="length",
+                    message=SimpleNamespace(content="", refusal=None),
+                )],
+                usage=SimpleNamespace(prompt_tokens=42, completion_tokens=3000),
+            )
+
+    with pytest.raises(PolicyDraftGenerationError, match="response_truncated"):
+        asyncio.run(PolicyDraftingService(TruncatedClient(), Settings()).generate({"obligation": "comply"}))

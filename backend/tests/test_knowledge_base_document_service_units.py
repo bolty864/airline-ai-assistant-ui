@@ -26,6 +26,17 @@ def _docx(*paragraphs: str) -> bytes:
     return stream.getvalue()
 
 
+def _docx_without_list_bullet(*paragraphs: str) -> bytes:
+    document = Document()
+    style = document.styles["List Bullet"]
+    document.styles.element.remove(style.element)
+    for paragraph in paragraphs:
+        document.add_paragraph(paragraph)
+    stream = io.BytesIO()
+    document.save(stream)
+    return stream.getvalue()
+
+
 def _service(tmp_path):
     settings = Settings(
         local_storage_root=str(tmp_path),
@@ -67,7 +78,7 @@ def test_draft_preserves_canonical_until_publish_and_promotes_verified_docx(tmp_
         assert "Approved company policy" in paragraphs
         assert "Retain passenger records for the approved period." in paragraphs
         assert any("Update retention schedule" in paragraph for paragraph in paragraphs)
-        assert "DGCA CAR, clause 4.2" in paragraphs
+        assert any("DGCA CAR, clause 4.2" in paragraph for paragraph in paragraphs)
         assert await service.download_document() == staged
 
     asyncio.run(scenario())
@@ -89,6 +100,35 @@ def test_draft_refuses_to_replace_a_changed_canonical_document(tmp_path):
         with pytest.raises(GovernanceConflictError, match="older knowledge-base file"):
             await service.replace_with_draft(reference)
         assert await service.download_document() == changed
+
+    asyncio.run(scenario())
+
+
+def test_draft_renders_without_template_list_bullet_style(tmp_path):
+    async def scenario():
+        service = _service(tmp_path)
+        original = _docx_without_list_bullet("Approved company policy")
+        await service.blob.upload(
+            service.canonical_blob_path, original, hashlib.sha256(original).hexdigest(),
+        )
+
+        reference = await service.create_draft(
+            "v1.1",
+            {
+                "policy_section": "CARE Airlines shall comply with applicable orders.",
+                "action_plan": [{"task": "Track compliance", "owner": "Internal Audit", "evidence": "Register"}],
+                "sources": [{"citation": "Act, clause 4(1)"}],
+            },
+            "2026-12-01",
+        )
+
+        paragraphs = [
+            paragraph.text
+            for paragraph in Document(io.BytesIO(await service.download_draft(reference))).paragraphs
+        ]
+        assert any(paragraph.startswith("- Track compliance") for paragraph in paragraphs)
+        assert any(paragraph.startswith("- Act, clause 4(1)") for paragraph in paragraphs)
+        assert await service.download_document() == original
 
     asyncio.run(scenario())
 
