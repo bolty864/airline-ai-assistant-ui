@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     extraction_concurrency: int = 5
     extraction_min_confidence: float = 0.50
     max_clause_chars: int = 6000
-    max_completion_tokens: int = 2000
+    max_completion_tokens: int = 900
 
     # Agent 1 -> Agent 2 -> Agent 3 hand-off
     pipeline_concurrency: int = 2             # documents processed in parallel by Agents 2+3
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
 
     # Agent 4: compliance gap assessment
     gap_concurrency: int = 5
-    gap_max_completion_tokens: int = 1800
+    gap_max_completion_tokens: int = 900
     gap_review_confidence: float = 0.70       # findings below this are flagged needs_review
     gap_param_mismatch_cap: float = 60.0      # coverage ceiling when a required number/period/deadline is not met
     gap_failed_test_cap: float = 49.0         # coverage ceiling when the control failed its last test
@@ -85,9 +85,9 @@ class Settings(BaseSettings):
     gap_require_evidence: bool = True         # controls without an evidence source get an Evidence Missing gap
 
     # Agent 5: policy drafting; change impact/remediation is supplemental
-    policy_drafting_max_completion_tokens: int = 2400
+    policy_drafting_max_completion_tokens: int = 1400
     impact_concurrency: int = 4
-    impact_max_completion_tokens: int = 1800
+    impact_max_completion_tokens: int = 1000
     impact_match_threshold: float = 0.55      # similarity needed to treat an old and a new clause as the same obligation
     impact_review_confidence: float = 0.70    # impacts below this are flagged needs_review
     impact_first_version_as_new: bool = True  # no previous version: every obligation counts as NEW_OBLIGATION
@@ -118,7 +118,8 @@ class Settings(BaseSettings):
     copilot_top_k: int = Field(default=6, ge=1, le=20)
     copilot_min_similarity: float = Field(default=0.55, ge=0, le=1)
     copilot_max_question_chars: int = Field(default=2000, ge=1, le=10000)
-    copilot_max_context_chars: int = Field(default=16000, ge=1000, le=100000)
+    copilot_max_context_chars: int = Field(default=8000, ge=1000, le=100000)
+    copilot_max_completion_tokens: int = Field(default=900, ge=100, le=4000)
 
     # Agent 10: repository self-healing
     self_healing_repository_enabled: bool = True

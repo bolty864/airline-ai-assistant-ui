@@ -21,6 +21,18 @@ const GREETING = {
   sources: [],
 };
 
+function formatSource(source) {
+  const label = source.title || source.source || source.doc_code;
+  if (label) return label;
+
+  const unspecified = "Not specified in approved evidence";
+  const citation = [source.policy, source.regulation, source.clause, source.control]
+    .filter((value) => value && value !== unspecified);
+  if (citation.length) return citation.join(" · ");
+
+  return [source.entity_type, source.version && `v${source.version}`].filter(Boolean).join(" ") || "Source";
+}
+
 export default function CopilotPanel({ fullPage = false, onClose }) {
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
@@ -39,7 +51,7 @@ export default function CopilotPanel({ fullPage = false, onClose }) {
         {
           role: "ai",
           text: res.answer || "No answer was returned.",
-          sources: (res.sources ?? []).map((s) => s.title ?? s.source ?? s.doc_code ?? "Source"),
+          sources: (res.sources ?? []).map(formatSource),
           confidence: res.confidence_score,
         },
       ]);

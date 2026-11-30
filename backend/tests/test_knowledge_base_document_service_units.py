@@ -54,12 +54,14 @@ def test_draft_preserves_canonical_until_publish_and_promotes_verified_docx(tmp_
         )
 
         assert reference["draft_blob_path"] == (
-            "knowledge-base/drafts/CARE Airlines Enterprise Policy Knowledge Base-draft-v1.1.docx"
+            "knowledge-base/policies/drafts/CARE Airlines Enterprise Policy Knowledge Base-draft-v1.1.docx"
         )
         assert await service.download_document() == original
         staged = await service.download_draft(reference)
-        backup = await service.replace_with_draft(reference)
+        backup = await service.replace_with_draft(reference, "v1.0")
         assert backup == original
+        archived = await service.blob.download(service.archive_blob_path("v1.0"))
+        assert archived == original
 
         paragraphs = [paragraph.text for paragraph in Document(io.BytesIO(staged)).paragraphs]
         assert "Approved company policy" in paragraphs
@@ -87,6 +89,31 @@ def test_draft_refuses_to_replace_a_changed_canonical_document(tmp_path):
         with pytest.raises(GovernanceConflictError, match="older knowledge-base file"):
             await service.replace_with_draft(reference)
         assert await service.download_document() == changed
+
+    asyncio.run(scenario())
+
+
+def test_editing_a_staged_draft_keeps_the_canonical_document_unchanged(tmp_path):
+    async def scenario():
+        service = _service(tmp_path)
+        original = _docx("Approved company policy")
+        await service.blob.upload(
+            service.canonical_blob_path, original, hashlib.sha256(original).hexdigest(),
+        )
+        reference = await service.create_draft("v1.1", {"policy_section": "Initial proposal"}, "2026-12-01")
+
+        updated = await service.update_draft(
+            "v1.1",
+            {"policy_section": "Edited proposal with the required safeguard"},
+            "2026-12-15",
+            reference,
+        )
+
+        staged = await service.download_draft(updated)
+        paragraphs = [paragraph.text for paragraph in Document(io.BytesIO(staged)).paragraphs]
+        assert "Edited proposal with the required safeguard" in paragraphs
+        assert "Initial proposal" not in paragraphs
+        assert await service.download_document() == original
 
     asyncio.run(scenario())
 

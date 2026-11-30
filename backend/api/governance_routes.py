@@ -3,15 +3,19 @@ import logging
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.review_dependencies import get_actor
 from agents.knowledge_governance_agent import KnowledgeGovernanceAgent
 from agents.knowledge_policy_import_agent import KnowledgePolicyImportAgent
 from database import get_session
 from schemas.governance_schemas import (
-    ArchiveRequest, GovernanceSearchOut, GovernanceVersionOut, ImportablePolicyOut, ImportPolicyRequest,
-    KnowledgeBaseDocumentOut, PolicyImportOut, PublicationHistoryOut, PublishRequest, RollbackRequest,
-    VersionCreateRequest,
+    ArchiveRequest, CompanyKnowledgeDraftUpdate, CompanyKnowledgeDraftUpdateOut, GovernanceSearchOut,
+    GovernanceVersionOut, ImportablePolicyOut, ImportPolicyRequest, KnowledgeBaseDocumentOut, PolicyImportOut,
+    PublicationHistoryOut, PublishRequest, RollbackRequest, VersionCreateRequest,
 )
+from services.knowledge_approval_workflow import KnowledgeApprovalWorkflow
+from services.review_workflow import Actor
 from services.blob_storage import BlobNotFoundError, BlobStorageService
 from services.governance_exceptions import GovernanceError, GovernanceNotFoundError, GovernanceServiceUnavailableError
 from services.knowledge_base_document_service import DOCX_CONTENT_TYPE, KnowledgeBaseDocumentService
@@ -149,6 +153,26 @@ async def publish_governance_version(
 ):
     version, _ = await agent.publish(body.version_id, body.published_by, body.remarks)
     return GovernanceVersionOut.model_validate(version)
+
+
+@router.patch("/drafts/{version_id}", response_model=CompanyKnowledgeDraftUpdateOut)
+async def edit_company_knowledge_draft(
+    version_id: int,
+    body: CompanyKnowledgeDraftUpdate,
+    actor: Actor = Depends(get_actor),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    result = await KnowledgeApprovalWorkflow(session, settings).edit_company_kb_draft(
+        version_id, body.review_id, actor, body,
+    )
+    return CompanyKnowledgeDraftUpdateOut(
+        version_id=version_id,
+        review_id=body.review_id,
+        review_status=result["review_status"],
+        effective_date=result["effective_date"],
+        draft_blob_path=result["draft_blob_path"],
+    )
 
 
 @router.post("/archive", response_model=dict)

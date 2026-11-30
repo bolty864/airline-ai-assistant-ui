@@ -14,12 +14,21 @@ def _value(content: dict[str, Any], *keys: str) -> str:
 class CitationService:
     @staticmethod
     def format(result: dict[str, Any]) -> dict[str, Any]:
-        version = result["version"]
-        content = version.content or {}
+        content = result.get("citation")
+        if content is None:
+            version = result["version"]
+            content = version.content or {}
+            entity_type = version.entity_type
+            entity_id = version.entity_id
+            version_number = version.version_number
+        else:
+            entity_type = result["entity_type"]
+            entity_id = result["entity_id"]
+            version_number = result["version"]
         return {
-            "entity_type": version.entity_type,
-            "entity_id": version.entity_id,
-            "version": version.version_number,
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "version": version_number,
             "regulation": _value(content, "regulation", "doc_code", "document_code", "regulation_code",
                                  "regulation_name", "title"),
             "clause": _value(content, "clause", "clause_ref", "section", "section_number"),

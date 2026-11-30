@@ -72,13 +72,22 @@ class PolicyDraftingService:
             {"role": "user", "content": json.dumps(evidence, ensure_ascii=True, default=str)},
         ]
         try:
-            response = await self.client.chat.completions.create(
-                model=self.deployment,
-                messages=messages,
-                temperature=0,
-                max_tokens=self.max_completion_tokens,
-                response_format={"type": "json_schema", "json_schema": DRAFT_SCHEMA},
-            )
+            if self.deployment.lower().startswith("gpt-5"):
+                response = await self.client.chat.completions.create(
+                    model=self.deployment,
+                    messages=messages,
+                    max_completion_tokens=self.max_completion_tokens,
+                    reasoning_effort="low",
+                    response_format={"type": "json_schema", "json_schema": DRAFT_SCHEMA},
+                )
+            else:
+                response = await self.client.chat.completions.create(
+                    model=self.deployment,
+                    messages=messages,
+                    temperature=0,
+                    max_tokens=self.max_completion_tokens,
+                    response_format={"type": "json_schema", "json_schema": DRAFT_SCHEMA},
+                )
         except BadRequestError as exc:
             raise PolicyDraftGenerationError(f"bad_request: {exc.message}"[:500]) from exc
         except APIError as exc:

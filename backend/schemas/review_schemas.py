@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
@@ -148,6 +148,10 @@ class ReviewDecisionOut(BaseModel):
     published: bool
     published_at: datetime | None = None
     artifact_status: str = Field(description="Lifecycle of the artifact itself; only ACTIVE is official")
+    automation_action: str | None = None
+    next_review_id: int | None = None
+    next_version_id: int | None = None
+    effective_date: date | None = None
 
 
 class BulkCreateSkipped(BaseModel):

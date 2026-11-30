@@ -1,6 +1,8 @@
 """Agent 4 unit tests: risk rules, control quality, validation. No DB, no LLM."""
 from __future__ import annotations
 
+import asyncio
+import json
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -98,3 +100,40 @@ def test_fingerprint_changes_with_control_state():
     assert a == analyzer.prepare(ob, [control()], NOW).fingerprint
     assert a != analyzer.prepare(ob, [control(test_result="FAILED")], NOW).fingerprint
     assert a != analyzer.prepare(ob, [control(description="Purges after 5 years.")], NOW).fingerprint
+
+
+def test_gpt5_gap_analysis_uses_low_reasoning_and_completion_token_limit():
+    observed = {}
+    payload = {
+        "applicable_control_found": True,
+        "parameters": [],
+        "coverage": 90,
+        "gap_types": [],
+        "primary_ref": "C1",
+        "supporting_refs": [],
+        "observation": "The control meets the requirement.",
+        "recommendation": "",
+        "confidence": 0.9,
+    }
+
+    class _Chat:
+        async def create(self, **kwargs):
+            observed.update(kwargs)
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))],
+                usage=SimpleNamespace(prompt_tokens=5, completion_tokens=7),
+            )
+
+    analyzer = GapAnalyzer(
+        SimpleNamespace(chat=SimpleNamespace(completions=_Chat())),
+        SimpleNamespace(azure_openai_deployment="gpt-5-nano", gap_max_completion_tokens=900),
+    )
+    obligation = ObligationView(id=1, text="Retain audit logs for 30 days.", regulator="TEST",
+                               document_title="Synthetic test")
+    prepared = Prepared(obligation, [], {}, "fingerprint")
+    result = asyncio.run(analyzer._call_llm(prepared))
+
+    assert result.prompt_tokens == 5 and result.completion_tokens == 7
+    assert observed["max_completion_tokens"] == 900
+    assert observed["reasoning_effort"] == "low"
+    assert "max_tokens" not in observed and "temperature" not in observed

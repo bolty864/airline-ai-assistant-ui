@@ -111,11 +111,22 @@ class ChangeAnalyzer:
         last_error = "unknown"
         for attempt in (1, 2):                            # one retry for malformed / truncated JSON
             try:
-                resp = await self.client.chat.completions.create(
-                    model=self.deployment, messages=messages, temperature=0,
-                    max_tokens=self.settings.impact_max_completion_tokens,
-                    response_format={"type": "json_schema", "json_schema": CHANGE_SCHEMA},
-                )
+                if self.deployment.lower().startswith("gpt-5"):
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        max_completion_tokens=self.settings.impact_max_completion_tokens,
+                        reasoning_effort="low",
+                        response_format={"type": "json_schema", "json_schema": CHANGE_SCHEMA},
+                    )
+                else:
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        temperature=0,
+                        max_tokens=self.settings.impact_max_completion_tokens,
+                        response_format={"type": "json_schema", "json_schema": CHANGE_SCHEMA},
+                    )
             except BadRequestError as exc:
                 raise ChangeLLMError(f"bad_request: {exc.message}"[:500]) from exc
             except APIError as exc:

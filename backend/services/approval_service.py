@@ -1,7 +1,7 @@
 """Approval decisions and escalation logic for Agent 6."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,10 +10,10 @@ from repositories.review_repository import ReviewRepository
 from repositories.reviewable_entity_repository import ReviewableEntityRepository
 from services.audit_service import AuditService
 from services.review_entities import get_spec
-from services.review_exceptions import (DependencyNotApprovedError, EscalationLimitError,
+from services.review_exceptions import (EntityNotFoundError, EscalationLimitError,
                                         InvalidTransitionError, PermissionDeniedError,
                                         ReviewValidationError, SegregationOfDutiesError, StaleReviewError)
-from services.review_workflow import (ACTIONABLE_STATUSES, Actor, CommentType, Decision, DECISION_ACTION,
+from services.review_workflow import (ACTIONABLE_STATUSES, Actor, Decision, DECISION_ACTION,
                                       DECISION_COMMENT_TYPE, DECISION_TARGET, Lifecycle, ReviewAction,
                                       ReviewStatus, ensure_transition, utcnow)
 from settings import Settings
@@ -41,6 +41,10 @@ class ApprovalService:
             raise PermissionDeniedError("This review is assigned to another reviewer")
         if review.submitted_by == actor.user_id:
             raise SegregationOfDutiesError("The submitter cannot claim their own review")
+        state = await self.entities.fetch(get_spec(review.entity_type), review.entity_id)
+        if state is None:
+            raise EntityNotFoundError(f"{review.entity_type} {review.entity_id} no longer exists")
+        self._require_independent_kb_approver(review, state.content, actor)
         review.review_status = ReviewStatus.UNDER_REVIEW.value
         review.reviewed_at = utcnow()
         review.assigned_reviewer = actor.user_id
@@ -58,6 +62,17 @@ class ApprovalService:
             raise EntityNotFoundError(f"{review.entity_type} {review.entity_id} no longer exists")
         if state.hash != review.snapshot_hash:
             raise StaleReviewError("The artifact changed after submission; rework and resubmit it")
+        return state
+
+    @staticmethod
+    def _require_independent_kb_approver(review, content, actor: Actor) -> None:
+        workflow = (content or {}).get("workflow") or {}
+        if (review.entity_type == "KNOWLEDGE_VERSION"
+                and workflow.get("stage") == "COMPANY_KB_FINAL_REVIEW"
+                and workflow.get("first_approved_by") == actor.user_id):
+            raise SegregationOfDutiesError(
+                "The company KB's final approval must be completed by someone other than the first approver"
+            )
 
     async def decide(self, review_id: int, actor: Actor, decision: Decision, remarks: str | None,
                      publish: bool | None = None):
@@ -78,7 +93,14 @@ class ApprovalService:
         is_knowledge_version = review.entity_type == "KNOWLEDGE_VERSION"
         if is_knowledge_version and publish:
             raise ReviewValidationError("Knowledge versions are published by Agent 7, not by the review action")
-        await self._require_stable(review, spec)
+        state = await self._require_stable(review, spec)
+        self._require_independent_kb_approver(review, state.content, actor)
+        workflow = (state.content or {}).get("workflow") or {}
+        if (decision == Decision.APPROVE and workflow.get("stage") == "COMPANY_KB_FINAL_REVIEW"
+                and state.content.get("effective_date") and state.content["effective_date"] <= date.today()):
+            raise ReviewValidationError(
+                "The scheduled effective date has passed; edit the draft to choose a future date before approval"
+            )
         target = DECISION_TARGET[decision]
         ensure_transition(review.review_status, target)
         now = utcnow()
@@ -89,8 +111,8 @@ class ApprovalService:
         review.decision_remarks = remarks
         review.version += 1
         await self.session.flush()
-        lifecycle = Lifecycle(APPROVED if target == ReviewStatus.APPROVED else
-                              REJECTED if target == ReviewStatus.REJECTED else REWORK_REQUIRED)
+        lifecycle = (Lifecycle.APPROVED if target == ReviewStatus.APPROVED else
+                     Lifecycle.REJECTED if target == ReviewStatus.REJECTED else Lifecycle.REWORK_REQUIRED)
         await self.entities.set_lifecycle(spec, review.entity_id, lifecycle, review_id=review.id)
         if remarks:
             await self.comments.add(review.id, actor.user_id, remarks, DECISION_COMMENT_TYPE[decision].value)

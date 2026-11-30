@@ -45,6 +45,7 @@ const SECTIONS = [
     items: [
       { to: '/audit', text: 'Audit trail', icon: HistoryOutlined },
       { to: '/health', text: 'Repository health', icon: HealthAndSafetyOutlined },
+      { to: '/data-discovery', text: 'Personal data discovery', icon: SearchOutlined },
       { to: '/copilot', text: 'AI copilot chat', icon: ChatOutlined },
       { to: '/demo', text: 'Demo mode', icon: PlayCircleOutline },
     ],

@@ -12,6 +12,9 @@ export class ApiError extends Error {
 function toMessage(data, res) {
   if (typeof data?.detail === 'string') return data.detail;
   if (Array.isArray(data?.detail)) return data.detail.map((d) => d.msg).join('; ');
+  if (typeof data?.detail?.detail === 'string') return data.detail.detail;
+  if (typeof data?.detail?.message === 'string') return data.detail.message;
+  if (typeof data?.message === 'string') return data.message;
   return res.statusText || 'Request failed';
 }
 
@@ -68,6 +71,7 @@ export const api = {
     request(`/api/obligations/extract/${documentId}${query({ force, run_in_background: false })}`, { method: 'POST' }),
   auditLogs: (limit = 100, docCode) => request(`/api/audit-logs${query({ limit, doc_code: docCode })}`),
   mappingImpact: (docCode) => request(`/api/mapping/impact/${encodeURIComponent(docCode)}`),
+  repositoryAssets: () => request('/api/mapping/repository'),
   mapDocument: (docCode) => request(`/api/mapping/map/document/${encodeURIComponent(docCode)}`, { method: 'POST' }),
   ingestEnterpriseRepository: () => request('/api/mapping/ingest', { method: 'POST' }),
   analyzeGaps: (documentId, force = false) =>
@@ -122,6 +126,12 @@ export const api = {
   knowledgeBaseDocumentDownloadUrl: () => `${BASE}/api/governance/knowledge-base/document/download`,
   knowledgeBaseDraftDownloadUrl: (versionId) =>
     `${BASE}/api/governance/knowledge-base/drafts/${versionId}/download`,
+  updateCompanyKnowledgeDraft: (versionId, payload, actor) =>
+    request(`/api/governance/drafts/${versionId}`, {
+      method: 'PATCH',
+      body: payload,
+      headers: actorHeaders(actor),
+    }),
   importPolicyForCopilot: (docCode, payload) =>
     request(`/api/governance/import-policy/${encodeURIComponent(docCode)}`, { method: 'POST', body: payload }),
   governanceHistory: (entityId, entityType) => request(`/api/governance/history/${entityId}${query({ entity_type: entityType })}`),

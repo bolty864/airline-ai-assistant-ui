@@ -137,7 +137,8 @@ SELECT
     m.rationale,
     m.review_status,
     m.model_used,
-    m.created_at
+    m.created_at,
+    m.id              AS mapping_id
 FROM obligation_mappings m
 JOIN compliance_obligations o ON o.id = m.obligation_id
 JOIN regulatory_documents rd  ON rd.id = o.document_id

@@ -97,13 +97,22 @@ class LLMExtractor:
 
         for attempt in (1, 2):  # one retry for malformed / truncated JSON
             try:
-                resp = await self.client.chat.completions.create(
-                    model=self.deployment,
-                    messages=messages,
-                    temperature=0,
-                    max_tokens=self.max_tokens,
-                    response_format={"type": "json_schema", "json_schema": OBLIGATION_SCHEMA},
-                )
+                if self.deployment.lower().startswith("gpt-5"):
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        max_completion_tokens=self.max_tokens,
+                        reasoning_effort="low",
+                        response_format={"type": "json_schema", "json_schema": OBLIGATION_SCHEMA},
+                    )
+                else:
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        temperature=0,
+                        max_tokens=self.max_tokens,
+                        response_format={"type": "json_schema", "json_schema": OBLIGATION_SCHEMA},
+                    )
             except BadRequestError as exc:  # content filter, context length: retrying will not help
                 result.error = f"bad_request: {exc.message}"[:500]
                 return result

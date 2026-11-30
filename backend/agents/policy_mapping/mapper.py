@@ -4,8 +4,8 @@ Pipeline per obligation
   1. embed obligation (cached; reuses Agent 2's embedding if present)
   2. retrieve candidates with SQL only (hybrid search + control/system graph expansion)
   3. skip LLM if nothing is even remotely similar -> UNMAPPED (Gap Agent treats as Non-Compliant)
-  4. gpt-4o-mini selects + justifies mappings (strict JSON schema, short candidate ids)
-  5. escalate to gpt-4o only for CRITICAL / low-confidence / empty results
+  4. the configured mapping model selects + justifies mappings (strict JSON schema, short candidate ids)
+  5. escalate only for CRITICAL / low-confidence / empty results when a separate model is configured
   6. validate (no invented ids, verbatim provision check) and persist + audit
 """
 from __future__ import annotations
@@ -72,6 +72,8 @@ MAPPING_SCHEMA = {
         },
     },
 }
+
+MAPPING_MAX_COMPLETION_TOKENS = 900
 
 
 @dataclass
@@ -238,13 +240,22 @@ class PolicyControlMappingAgent:
         return "\n".join(lines)
 
     async def _call(self, model: str, messages: list[dict]) -> dict:
-        resp = await self.client.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=0,
-            max_tokens=1500,
-            response_format={"type": "json_schema", "json_schema": MAPPING_SCHEMA},
-        )
+        if model.lower().startswith("gpt-5"):
+            resp = await self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                max_completion_tokens=MAPPING_MAX_COMPLETION_TOKENS,
+                reasoning_effort="low",
+                response_format={"type": "json_schema", "json_schema": MAPPING_SCHEMA},
+            )
+        else:
+            resp = await self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=0,
+                max_tokens=MAPPING_MAX_COMPLETION_TOKENS,
+                response_format={"type": "json_schema", "json_schema": MAPPING_SCHEMA},
+            )
         if resp.usage:
             u = self.usage.setdefault(model, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0})
             u["calls"] += 1

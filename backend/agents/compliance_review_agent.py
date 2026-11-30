@@ -93,7 +93,17 @@ class ComplianceReviewAgent:
 
     async def approve(self, review_id: int, actor: Actor, remarks: str | None = None,
                       publish: bool | None = None) -> ReviewDecisionOut:
-        return await self._decide(review_id, actor, Decision.APPROVE, remarks, publish)
+        decision = await self._decide(review_id, actor, Decision.APPROVE, remarks, publish)
+        if (decision.review_status == ReviewStatus.APPROVED.value
+                and decision.entity_type == EntityType.KNOWLEDGE_VERSION.value):
+            from services.knowledge_approval_workflow import KnowledgeApprovalWorkflow
+
+            automation = await KnowledgeApprovalWorkflow(self.session, self.settings).process_approved_review(
+                review_id, actor.user_id, remarks,
+            )
+            if automation:
+                decision = decision.model_copy(update=automation)
+        return decision
 
     async def reject(self, review_id: int, actor: Actor, remarks: str) -> ReviewDecisionOut:
         return await self._decide(review_id, actor, Decision.REJECT, remarks)

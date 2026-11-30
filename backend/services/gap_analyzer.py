@@ -1,4 +1,4 @@
-"""GPT-4o gap analysis of one obligation against the assets Agent 3 mapped to it.
+"""GPT gap analysis of one obligation against the assets Agent 3 mapped to it.
 
 Split of responsibility:
   GPT   reads the text, compares parameters, proposes coverage / gap types / observation / recommendation
@@ -266,11 +266,22 @@ class GapAnalyzer:
         last_error = "unknown"
         for attempt in (1, 2):                            # one retry for malformed / truncated JSON
             try:
-                resp = await self.client.chat.completions.create(
-                    model=self.deployment, messages=messages, temperature=0,
-                    max_tokens=self.settings.gap_max_completion_tokens,
-                    response_format={"type": "json_schema", "json_schema": GAP_SCHEMA},
-                )
+                if self.deployment.lower().startswith("gpt-5"):
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        max_completion_tokens=self.settings.gap_max_completion_tokens,
+                        reasoning_effort="low",
+                        response_format={"type": "json_schema", "json_schema": GAP_SCHEMA},
+                    )
+                else:
+                    resp = await self.client.chat.completions.create(
+                        model=self.deployment,
+                        messages=messages,
+                        temperature=0,
+                        max_tokens=self.settings.gap_max_completion_tokens,
+                        response_format={"type": "json_schema", "json_schema": GAP_SCHEMA},
+                    )
             except BadRequestError as exc:
                 raise GapLLMError(f"bad_request: {exc.message}"[:500]) from exc
             except APIError as exc:

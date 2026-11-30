@@ -145,7 +145,7 @@ def _ref_of(heading: str) -> str | None:
     return m.group(1) if m else None
 
 
-def chunk_document(lines: list[str], max_words: int = 320, overlap_words: int = 40) -> tuple[str | None, list[Chunk]]:
+def chunk_document(lines: list[str], max_words: int = 400, overlap_words: int = 24) -> tuple[str | None, list[Chunk]]:
     """Return (title, chunks). Chunks follow section boundaries and are split if too long."""
     title: str | None = None
     sections: list[tuple[str | None, str, list[str]]] = []

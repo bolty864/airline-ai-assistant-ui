@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+import asyncio
 import io
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from docx import Document
 
 from agents.obligation_extraction_agent import ObligationExtractionAgent
-from services.clause_splitter import ClauseSplitter
+from services.clause_splitter import Clause, ClauseSplitter
 from services.document_types import DocumentParseError
-from services.llm_extractor import ExtractedObligation
+from services.llm_extractor import DocumentContext, ExtractedObligation, LLMExtractor
 from services.obligation_rules import has_mandatory_language, normalize_type, owner_for, severity_for
 from services.parser_factory import ParserFactory
 
@@ -62,6 +64,37 @@ def test_splitter_variants():
     nums = [c.clause_number for c in clauses]
     assert nums == ["PREAMBLE", "8", "9.1"]
     assert clauses[2].heading == "Grievances"
+
+
+def test_gpt5_extractor_uses_low_reasoning_and_completion_token_limit():
+    observed = {}
+
+    class _Chat:
+        async def create(self, **kwargs):
+            observed.update(kwargs)
+            return SimpleNamespace(
+                usage=SimpleNamespace(prompt_tokens=7, completion_tokens=8),
+                choices=[SimpleNamespace(
+                    message=SimpleNamespace(content='{"obligations":[]}'),
+                    finish_reason="stop",
+                )],
+            )
+
+    extractor = LLMExtractor(
+        SimpleNamespace(chat=SimpleNamespace(completions=_Chat())),
+        deployment="gpt-5-nano",
+        max_completion_tokens=900,
+    )
+    result = asyncio.run(extractor.extract(
+        Clause("1.1", "The operator shall retain an audit log for 30 days."),
+        DocumentContext(regulator="TEST", title="Synthetic probe", doc_code="TEST_ONLY"),
+    ))
+
+    assert result.error is None
+    assert result.prompt_tokens == 7 and result.completion_tokens == 8
+    assert observed["max_completion_tokens"] == 900
+    assert observed["reasoning_effort"] == "low"
+    assert "max_tokens" not in observed and "temperature" not in observed
 
 
 def test_long_clause_split_into_subclauses():

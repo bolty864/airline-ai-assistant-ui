@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, LinearProgress, List, ListItem, ListItemIcon, ListItemText, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, LinearProgress, List, ListItem, ListItemIcon, ListItemText, Stack, Typography } from '@mui/material';
 import { CheckCircleOutline, RadioButtonUnchecked } from '@mui/icons-material';
 import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components/common.jsx';
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
@@ -13,6 +13,10 @@ export default function RepositoryHealth() {
   const [docCode, setDocCode] = useState(null);
   const [phase, setPhase] = useState('idle'); // idle | deleting | scanning | done | error
   const [scan, setScan] = useState(null);
+  const [repositoryScan, setRepositoryScan] = useState(null);
+  const [scanConfirmed, setScanConfirmed] = useState(false);
+  const [repositoryScanBusy, setRepositoryScanBusy] = useState(false);
+  const [repositoryScanError, setRepositoryScanError] = useState(null);
   const [error, setError] = useState(null);
 
   const target = docCode ?? ws.documents[0]?.doc_code;
@@ -37,6 +41,21 @@ export default function RepositoryHealth() {
     }
   };
 
+  const runRepositoryScan = async () => {
+    setRepositoryScanBusy(true);
+    setRepositoryScanError(null);
+    setRepositoryScan(null);
+    try {
+      const result = await api.selfHealingScan();
+      setRepositoryScan(result);
+      ws.reload();
+    } catch (e) {
+      setRepositoryScanError(e.message);
+    } finally {
+      setRepositoryScanBusy(false);
+    }
+  };
+
   const progress = stepIndex < 0 ? 0 : Math.round((Math.min(stepIndex, 3) / STEPS.length) * 100);
 
   return (
@@ -46,16 +65,30 @@ export default function RepositoryHealth() {
         title="Repository health"
         subtitle="Self-healing regulatory repository"
         actions={
-          <Button variant="contained" onClick={run} disabled={running || !target}>
-            {running ? 'Running…' : 'Test self-healing'}
-          </Button>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <Button variant="outlined" onClick={run} disabled={running || !target}>
+              {running ? 'Running…' : 'Test watchdog restore'}
+            </Button>
+            <Button variant="contained" onClick={runRepositoryScan} disabled={repositoryScanBusy || !scanConfirmed}>
+              {repositoryScanBusy ? 'Scanning…' : 'Run Agent 10 scan'}
+            </Button>
+          </Stack>
         }
       />
 
       <Alert severity="info" sx={{ mb: 2 }}>
-        This test removes only the stored file copy. The document record and obligations stay in place, and the watchdog
-        is expected to restore the file from its source.
+        The watchdog test below removes a stored development file copy. The document record and obligations remain in
+        place; the watchdog restores the file from its source.
       </Alert>
+      <Alert severity="warning" sx={{ mb: 1 }}>
+        Agent 10 scans registered regulatory sources and enterprise files; it may re-index content or rebuild published
+        knowledge embeddings. Run it only against an authorized development or disposable environment.
+      </Alert>
+      <FormControlLabel
+        sx={{ mb: 2 }}
+        control={<Checkbox checked={scanConfirmed} onChange={(event) => setScanConfirmed(event.target.checked)} />}
+        label="I confirm this backend uses authorized development/test resources."
+      />
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2, mb: 2 }}>
@@ -93,6 +126,7 @@ export default function RepositoryHealth() {
             </List>
 
             {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+            {repositoryScanError && <Alert severity="error" sx={{ mt: 2 }}>{repositoryScanError}</Alert>}
 
             {scan && (
               <Box mt={2}>
@@ -106,6 +140,27 @@ export default function RepositoryHealth() {
                       <StatusChip value={a.outcome} />
                       <Typography variant="body2" fontWeight={600}>{a.doc_code}</Typography>
                       <Typography variant="caption" color="text.secondary">{a.reason}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Box>
+            )}
+            {repositoryScan && (
+              <Box mt={2}>
+                <Typography variant="body2" mb={1}>
+                  Agent 10: {repositoryScan.scanned} scanned · {repositoryScan.healthy} healthy ·
+                  {' '}{repositoryScan.recovered} recovered · {repositoryScan.issues_detected} issues ·
+                  {' '}{repositoryScan.failed} failed
+                  {repositoryScan.skipped ? ' (another scan is already running)' : ''}
+                </Typography>
+                <Stack spacing={1}>
+                  {(repositoryScan.statuses ?? []).map((item) => (
+                    <Stack key={item.resource_key} direction="row" spacing={1} alignItems="center">
+                      <StatusChip value={item.recovery_status} />
+                      <Typography variant="body2" fontWeight={600}>{item.resource_type}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {item.resource_id ?? item.resource_key} · {item.issue_type}
+                      </Typography>
                     </Stack>
                   ))}
                 </Stack>

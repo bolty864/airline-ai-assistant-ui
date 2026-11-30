@@ -50,12 +50,57 @@ class Agent3Service:
         async with db.connect(self.settings.database_url) as conn:
             return await self._agent().map_obligations(conn, ids)
 
+    async def repository_assets(self) -> dict:
+        """List indexed repository documents and active control/system registers."""
+        async with db.connect(self.settings.database_url) as conn:
+            documents = await conn.execute(
+                """
+                SELECT d.id, d.doc_code, d.doc_type, d.title, d.filename, d.version_tag, d.status,
+                       d.indexed_at, COUNT(c.id)::int AS section_count
+                FROM enterprise_documents d
+                LEFT JOIN enterprise_chunks c ON c.document_id = d.id
+                WHERE d.status = 'ACTIVE'
+                GROUP BY d.id
+                ORDER BY d.doc_type, d.title
+                """
+            )
+            controls = await conn.execute(
+                """
+                SELECT c.control_code AS code, c.name, c.description, c.control_type, c.owner_function,
+                       c.frequency, c.policy_doc_code, COUNT(DISTINCT m.id)::int AS obligation_count
+                FROM controls c
+                LEFT JOIN obligation_mappings m
+                    ON m.target_type = 'CONTROL' AND m.target_id = c.id
+                WHERE c.status = 'ACTIVE'
+                GROUP BY c.id
+                ORDER BY c.control_code
+                """
+            )
+            systems = await conn.execute(
+                """
+                SELECT s.system_code AS code, s.name, s.description, s.owner_function,
+                       COUNT(DISTINCT m.id)::int AS obligation_count
+                FROM systems s
+                LEFT JOIN obligation_mappings m
+                    ON m.target_type = 'SYSTEM' AND m.target_id = s.id
+                WHERE s.status = 'ACTIVE'
+                GROUP BY s.id
+                ORDER BY s.system_code
+                """
+            )
+            return {
+                "documents": await documents.fetchall(),
+                "controls": await controls.fetchall(),
+                "systems": await systems.fetchall(),
+            }
+
     async def impact(self, doc_code: str) -> list[dict]:
         """Grouped view: one entry per obligation with its policies, controls and systems."""
         async with db.connect(self.settings.database_url) as conn:
             cur = await conn.execute(
                 """
                 SELECT o.id AS obligation_id, o.clause_ref, o.obligation_text, o.severity, o.mapping_status,
+                       v.mapping_id,
                        v.target_type, v.target_code, v.target_name, v.section_ref, v.section_heading, v.link_type,
                        v.relevance_score, v.current_provision, v.rationale, v.review_status
                 FROM compliance_obligations o
@@ -78,6 +123,7 @@ class Agent3Service:
             if r["target_type"]:
                 g[bucket[r["target_type"]]].append({
                     "code": r["target_code"], "name": r["target_name"], "section": r["section_ref"],
+                    "mapping_id": r["mapping_id"],
                     "heading": r["section_heading"], "link_type": r["link_type"],
                     "relevance": float(r["relevance_score"]), "current_provision": r["current_provision"],
                     "rationale": r["rationale"], "review_status": r["review_status"],

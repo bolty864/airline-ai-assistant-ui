@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
@@ -67,7 +68,10 @@ class EnterpriseDocument(Base):
     doc_code: Mapped[str] = mapped_column(String(100), nullable=False)
     doc_type: Mapped[str] = mapped_column(String(30), nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    blob_path: Mapped[str] = mapped_column(Text, nullable=False)
     version_tag: Mapped[str | None] = mapped_column(String(50))
+    sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str | None] = mapped_column(String(30))
 
 
@@ -79,3 +83,4 @@ class EnterpriseChunk(Base):
     section_ref: Mapped[str | None] = mapped_column(String(50))
     heading: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(1536))

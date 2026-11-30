@@ -29,13 +29,14 @@ psql "$DATABASE_URL" -f sql/007_agent8_compliance_copilot.sql
 psql "$DATABASE_URL" -f sql/008_agent9_repository_self_healing.sql
 psql "$DATABASE_URL" -f sql/009_agent10_data_discovery.sql
 psql "$DATABASE_URL" -f sql/010_agent5_policy_drafting.sql
+psql "$DATABASE_URL" -f sql/011_agent3_mapping_review_ids.sql
 python run.py                        # http://localhost:8000/docs  (use run.py on Windows, not plain uvicorn)
 ```
 Apply migrations only to a dedicated test database for development/API testing. Configure actual Azure OpenAI deployment names; `/api/health` shows configured names but does not check that Azure has those deployments.
 
 Agent 1 crawls public DGCA Air Transport Circulars and CERT-In yearly advisory archives. IATA member circulars and standards are not public; its crawler reports that limitation and deliberately does not ingest non-binding press releases as compliance rules. BCAS, ICAO and DPDP are unsupported by automated crawling. The periodic crawler waits 24 hours before its first scheduled run by default; `POST /api/crawl/trigger` runs immediately.
 
-The repository includes a sandbox-only example policy and matching control/system registers in `sample_data/enterprise/`. It is explicitly not an approved airline policy; its sample retention value is illustrative only. Point `ENTERPRISE_LOCAL_PATH` at this directory and run `POST /api/mapping/ingest` to make the policy available for obligation mapping. To add it to Copilot RAG, import it from the Policy Drafts screen, review and approve it with Agent 6, then publish it with Agent 7. Only then can Agent 8 retrieve it. Replace the sample with approved company policy before production use.
+The repository includes sandbox-only example policy/SOP documents and matching control/system registers in `sample_data/enterprise/`. They are explicitly not approved airline policy or procedures; sample content is illustrative only. Point `ENTERPRISE_LOCAL_PATH` at this directory and run `POST /api/mapping/ingest` to index the repository. The Knowledge Hub lists the indexed policies, SOPs, controls and systems; import a policy from AI Policy Drafts to create an Agent 7 draft, which is submitted to Agent 6 for review. Only an approved and published version is available to Agent 8. Replace all demo fixtures with approved company content before production use.
 
 ## Demo script (works offline with LOCAL_STORAGE_ROOT=./data/blobs)
 ```bash
@@ -101,6 +102,7 @@ Safety and idempotency
 | POST | `/api/mapping/ingest` | Agent 3: index enterprise repository |
 | POST | `/api/mapping/map/pending`, `/map/document/{doc_code}`, `/map/obligations` | Agent 3: map |
 | GET | `/api/mapping/impact/{doc_code}` | Policies / controls / systems per obligation |
+| GET | `/api/mapping/repository` | Active indexed policies/SOPs and control/system registers |
 | PATCH | `/api/mapping/mappings/{id}` | Compliance officer: CONFIRMED / REJECTED |
 
 Errors: 400 source URL not allowed, 404 document or file not found, 409 document not ready (MISSING/HEALING),
@@ -198,7 +200,7 @@ finished are listed in `pending_mapping`. Unchanged inputs are skipped through a
 Control register columns added for this agent: `automation_level` (AUTOMATED/HYBRID/MANUAL), `evidence_source`, `last_evidence_at`, `test_result` (PASSED/FAILED/NOT_TESTED).
 
 ## Agent 5: Policy Drafting
-`POST /api/policy-drafts/{document_id}` accepts an `obligation_id`, required `effective_date`, and optional mapped `policy_doc_code`/`expiry_date`. The obligation must have a mapped active policy and an assessed non-compliant gap. It generates an evidenced policy-section, SOP and control update and stores it as an Agent 7 `DRAFT` version. It is not effective until Agent 6 approves the `KNOWLEDGE_VERSION` review and Agent 7 publishes it. Azure model 404 errors mean the configured deployment does not exist in the selected Azure resource; update the deployment setting before retrying.
+`POST /api/policy-drafts/{document_id}` accepts an `obligation_id`, required `effective_date`, and optional mapped `policy_doc_code`/`expiry_date`. The obligation must have a mapped active policy and an assessed non-compliant gap. It generates an evidenced policy-section, SOP and control update and stores it as an Agent 7 `DRAFT` version. After its first Agent 6 approval, the system creates an editable company KB version and a second review for a different reviewer. Only the second approval schedules publication; the prior DOCX is archived when the new effective date arrives. Azure model 404 errors mean the configured deployment does not exist in the selected Azure resource; update the deployment setting before retrying.
 
 ## Supplemental: Regulatory Change Impact & Remediation
 `POST /api/impact-analysis/{document_id}[?force=true&run_in_background=true&compare_to_document_id=N]`,

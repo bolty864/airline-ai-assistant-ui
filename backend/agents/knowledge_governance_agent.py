@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.knowledge_archive import KnowledgeArchive
 from models.knowledge_version import KnowledgeVersion
+from models.review_request import ReviewRequest
 from repositories.archive_repository import ArchiveRepository
 from repositories.publication_repository import PublicationRepository
 from repositories.version_repository import VersionRepository
@@ -19,6 +20,7 @@ from services.governance_exceptions import (
     GovernanceConflictError,
     GovernanceNotFoundError,
     GovernanceServiceUnavailableError,
+    NotApprovedError,
 )
 from services.knowledge_base_document_service import KnowledgeBaseDocumentService
 from services.publication_service import PublicationService
@@ -38,8 +40,8 @@ class KnowledgeGovernanceAgent:
         archives = ArchiveRepository(session)
         self.versions = VersionService(session, versions)
         self.publication = PublicationService(session, versions, history, settings)
-        self.archive = ArchiveService(session, versions, archives, history, settings)
-        self.search = SearchService(session, settings)
+        self.archive_service = ArchiveService(session, versions, archives, history, settings)
+        self.search_service = SearchService(session, settings)
 
     async def create_version(self, **kwargs) -> KnowledgeVersion:
         try:
@@ -54,13 +56,30 @@ class KnowledgeGovernanceAgent:
         version = await self.versions.get(version_id)
         if version is None:
             raise GovernanceNotFoundError("Knowledge version not found")
+        workflow = (version.content or {}).get("workflow") or {}
+        stage = workflow.get("stage")
+        if stage == "AGENT5_POLICY_DRAFT":
+            raise GovernanceConflictError(
+                "Agent 5 policy drafts require a second independent company KB review before publication"
+            )
+        if stage == "COMPANY_KB_FINAL_REVIEW":
+            if not version.approved_review_id:
+                raise NotApprovedError("The company KB draft requires its own second-stage Agent 6 approval")
+            approval = await self.session.get(ReviewRequest, version.approved_review_id)
+            if (approval is None or approval.entity_type != "KNOWLEDGE_VERSION"
+                    or approval.entity_id != version.id or approval.review_status not in {"APPROVED", "PUBLISHED"}):
+                raise NotApprovedError("The company KB draft requires its own second-stage Agent 6 approval")
         document_reference = (version.content or {}).get("knowledge_base_document")
         try:
             version, action = await self.publication.publish(version_id, published_by, remarks)
             original_document = None
             if action == "PUBLISHED" and document_reference:
                 document_service = KnowledgeBaseDocumentService(BlobStorageService(self.settings), self.settings)
-                original_document = await document_service.replace_with_draft(document_reference)
+                workflow = (version.content or {}).get("workflow") or {}
+                archive_version = workflow.get("base_version_number", "legacy")
+                original_document = await document_service.replace_with_draft(
+                    document_reference, str(archive_version),
+                )
             try:
                 await self.session.commit()
             except Exception as commit_error:
@@ -111,7 +130,7 @@ class KnowledgeGovernanceAgent:
 
     async def archive(self, version_id: int, reason: str, archived_by: str) -> KnowledgeArchive:
         try:
-            item = await self.archive.archive(version_id, reason, archived_by)
+            item = await self.archive_service.archive(version_id, reason, archived_by)
             await self.session.commit()
             return item
         except Exception:
@@ -153,9 +172,9 @@ class KnowledgeGovernanceAgent:
             await self.publication._ensure_embedding(target)
             await self.publication.embeddings.publish_version(target)
             await self.publication.embeddings.unpublish_entity_except(entity_type, entity_id, target.id)
-            archive = await self.archive.archives.find_for_version(target.id)
+            archive = await self.archive_service.archives.find_for_version(target.id)
             if archive:
-                await self.archive.archives.remove(archive)
+                await self.archive_service.archives.remove(archive)
             from models.publication_history import PublicationHistory
             await self.publication.history.add(PublicationHistory(
                 entity_type=entity_type, entity_id=entity_id, version_id=target.id,
@@ -174,7 +193,7 @@ class KnowledgeGovernanceAgent:
         return await self.publication.versions.list_for_entity(entity_type, entity_id)
 
     async def search(self, query: str, entity_type: str | None, limit: int):
-        return await self.search.search(query, entity_type, limit)
+        return await self.search_service.search(query, entity_type, limit)
 
 
 async def knowledge_governance_loop() -> None:
@@ -184,10 +203,14 @@ async def knowledge_governance_loop() -> None:
     settings = get_settings()
     while True:
         try:
+            from services.knowledge_approval_workflow import KnowledgeApprovalWorkflow
+
+            async with get_sessionmaker()() as session:
+                await KnowledgeApprovalWorkflow(session, settings).retry_approved_reviews()
             async with get_sessionmaker()() as session:
                 agent = KnowledgeGovernanceAgent(session, settings)
                 await agent.publish_due()
-                await agent.archive.archive_eligible()
+                await agent.archive_service.archive_eligible()
                 await session.commit()
         except asyncio.CancelledError:
             raise

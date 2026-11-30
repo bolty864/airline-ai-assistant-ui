@@ -102,7 +102,7 @@ export default function PolicyDrafts() {
     resetReview();
     try {
       const result = await api.importPolicyForCopilot(importPolicyCode, { effective_date: effectiveDate });
-      setArtifact({
+      const importedArtifact = {
         version_id: result.version.id,
         version: result.version.version_number,
         version_status: result.version.version_status,
@@ -111,15 +111,34 @@ export default function PolicyDrafts() {
         effective_date: result.version.effective_date,
         content: result.content,
         sources: [{ policy_doc_code: result.source_doc_code, sections: result.section_count }],
-      });
+      };
+      setArtifact(importedArtifact);
+      if (['PUBLISHED', 'APPROVED'].includes(result.version.version_status)) {
+        setMessage({
+          severity: 'info',
+          text: `This policy version is already ${result.version.version_status.toLowerCase()} in the knowledge workflow.`,
+        });
+        return;
+      }
+
+      const existing = (await api.pendingReviews({ entity_type: 'KNOWLEDGE_VERSION', limit: 200 }))
+        .items.find((item) => item.entity_id === result.version.id);
+      const reviewResult = existing ?? await api.createReview({
+        entity_type: 'KNOWLEDGE_VERSION',
+        entity_id: result.version.id,
+        notes: `Review imported policy version ${result.version.version_number}.`,
+      }, ANALYST);
+      setReview(reviewResult);
+      setReviewStatus(reviewResult.review_status);
       setMessage({
         severity: 'success',
-        text: result.already_imported
-          ? 'This exact policy version is already in the knowledge workflow.'
-          : 'Policy content was copied into a draft knowledge version for human review.',
+        text: `Policy version ${result.version.version_number} is queued for Agent 6 review (${reviewResult.review_status}).`,
       });
     } catch (error) {
-      setMessage({ severity: 'error', text: error.message });
+      setMessage({
+        severity: 'error',
+        text: `Policy import/review failed: ${error.message}. If the policy draft was created, it remains a draft and can be submitted from this page.`,
+      });
     } finally {
       setBusy(false);
     }
@@ -170,7 +189,12 @@ export default function PolicyDrafts() {
     try {
       const result = await api.approveReview(review.id, remarks.trim(), OFFICER);
       setReviewStatus(result.review_status);
-      setMessage({ severity: 'success', text: 'Agent 6 approval recorded. Publish through Agent 7 when ready.' });
+      setMessage({
+        severity: 'success',
+        text: result.automation_action === 'COMPANY_KB_DRAFT_QUEUED'
+          ? `First approval recorded. Editable company KB version ${result.next_version_id} is awaiting a second reviewer in Approvals.`
+          : 'Agent 6 approval recorded.',
+      });
     } catch (error) {
       setMessage({ severity: 'error', text: error.message });
     } finally {
@@ -384,7 +408,7 @@ export default function PolicyDrafts() {
                       </Button>
                     </>
                   )}
-                  {reviewStatus === 'APPROVED' && (
+                  {reviewStatus === 'APPROVED' && artifact?.content?.workflow?.stage !== 'AGENT5_POLICY_DRAFT' && (
                     <Button variant="contained" disabled={busy} onClick={publishApproved}>
                       Publish approved version to Agent 8
                     </Button>

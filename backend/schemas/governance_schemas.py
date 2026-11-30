@@ -22,6 +22,30 @@ class ImportPolicyRequest(BaseModel):
     expiry_date: date | None = None
 
 
+class DraftActionItem(BaseModel):
+    task: str = Field(min_length=1, max_length=500)
+    owner: str = Field(default="", max_length=100)
+    evidence: str = Field(default="", max_length=500)
+
+
+class CompanyKnowledgeDraftUpdate(BaseModel):
+    review_id: int = Field(gt=0)
+    effective_date: date
+    policy_section: str = Field(min_length=1, max_length=12000)
+    sop_update: str = Field(default="", max_length=6000)
+    control_update: str = Field(default="", max_length=6000)
+    action_plan: list[DraftActionItem] = Field(default_factory=list, max_length=10)
+    rationale: str = Field(default="", max_length=2000)
+
+
+class CompanyKnowledgeDraftUpdateOut(BaseModel):
+    version_id: int
+    review_id: int
+    review_status: str
+    effective_date: date
+    draft_blob_path: str
+
+
 class ImportablePolicyOut(BaseModel):
     doc_code: str
     title: str

@@ -16,9 +16,9 @@ Install Python dependencies with `pip install -r requirements.txt`. The DGCA cra
 | 2 — Obligation Extraction | Extract mandatory clauses and obligations from a registered document | `document_id`, optional re-extraction/background flags | Obligations, extraction metrics and warnings |
 | 3 — Policy & Control Mapping | Index the enterprise repository and map obligations to policies, controls and systems | Enterprise files, `doc_code` or obligation IDs | Mappings, evidence, relevance and affected assets |
 | 4 — Gap Assessment | Assess policy/control coverage against obligations | `document_id`, optional force/background flags | Risk-rated gaps, coverage, recommendations and statistics |
-| 5 — Policy Drafting | Draft policy/SOP/control updates grounded in an assessed gap and mapped policy | `document_id`, `obligation_id`, optional mapped policy code | Agent 7 DRAFT knowledge version with citations |
+| 5 — Policy Drafting | Draft policy/SOP/control updates grounded in an assessed gap and mapped policy | `document_id`, `obligation_id`, optional mapped policy code | Agent 7 DRAFT knowledge version and staged company DOCX |
 | 6 — Human Review | Queue, assign, approve, reject or request changes on AI-created records | Entity type/ID, reviewer decisions | Review state, lifecycle state, comments and audit trail |
-| 7 — Knowledge Governance | Version, publish, supersede, archive and roll back approved knowledge | Entity/version metadata and Agent 6 review ID | Published knowledge, publication history and archive records |
+| 7 — Knowledge Governance | Version, schedule, publish, supersede, archive and roll back approved knowledge | Entity/version metadata and Agent 6 review ID | Governed knowledge, publication history and archived company DOCX |
 | 8 — Compliance Copilot | Search and answer from effective, published Agent 7 knowledge | Compliance question or search query | Grounded answer, citations and retrieval confidence |
 | 9 — Personal Data Discovery | Scan configured database, file and blob sources for personal-data indicators | Sources and bounded sample size | Scan report, findings and risk classifications |
 | 10 — Self-Healing Repository | Verify regulatory sources, enterprise repository files and published-knowledge embeddings | Registered source records and repository inventory | Health status, detected issues and recovery history |
@@ -41,10 +41,11 @@ The backend uses PostgreSQL through async SQLAlchemy (`DATABASE_URL`, with `POST
 | `sql/008_agent9_repository_self_healing.sql` | `repository_health_status` and `repository_recovery_actions` |
 | `sql/009_agent10_data_discovery.sql` | Personal-data discovery scan/report/finding tables |
 | `sql/010_agent5_policy_drafting.sql` | Knowledge-version lifecycle/review support and policy-draft source index |
+| `sql/011_agent3_mapping_review_ids.sql` | Exposes mapping IDs in the Agent 3 impact view so proposed mappings can be reviewed from the UI |
 
 Apply migrations in numeric order, once, before testing their corresponding APIs. Agent 8 requires migrations 005–007 and published Agent 7 versions linked to an Agent 6 review whose status is `APPROVED` or `PUBLISHED`. Its retrieval also checks effective/expiry dates and the embedding index's `published` flag.
 
-Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` (GPT-4o deployment), and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (text-embedding-3-small deployment). Configure `AZURE_STORAGE_CONNECTION_STRING`, `REGULATORY_BLOB_CONTAINER=regulatory-docs`, and `BASE_BLOB_CONTAINER=knowledge-base`. Agent 3 combines the `knowledge-base` blob policies with `ENTERPRISE_LOCAL_PATH` (or its configured blob source for registers). There is no global authentication dependency on these APIs; Agent 6's development actor headers are placeholders, not identity verification.
+Configure `.env` for `DATABASE_URL`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` (the chat-model deployment name), and `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (text-embedding-3-small deployment). Configure `AZURE_STORAGE_CONNECTION_STRING`, `REGULATORY_BLOB_CONTAINER=regulatory-docs`, and `BASE_BLOB_CONTAINER=knowledge-base`. Agent 3 combines the `knowledge-base` blob policies with `ENTERPRISE_LOCAL_PATH` (or its configured blob source for registers). There is no global authentication dependency on these APIs; Agent 6's development actor headers are placeholders, not identity verification.
 `GET /api/health` reports configured deployment names, not Azure availability. Confirm the deployment names exist in that Azure OpenAI resource. In particular, an Azure 404 saying “deployment ... does not exist” is a configuration/deployment problem, not an extraction result. `REGULATORY_CRAWL_ENABLED` defaults to true, but the scheduler waits `REGULATORY_CRAWL_INTERVAL_SECONDS` (default 86400) before its first scheduled crawl; use `POST /api/crawl/trigger` to crawl immediately.
 Provider API failures return HTTP 502 (`ai_deployment_not_found` for a missing Azure deployment, otherwise `ai_provider_error`) instead of an opaque HTTP 500.
 
@@ -106,10 +107,11 @@ Extraction can automatically queue Agent 3 mapping when enabled in settings. A d
 | `POST /api/mapping/map/pending` | Query: `limit?` | Processes pending obligations and returns mapping counts/results |
 | `POST /api/mapping/map/document/{doc_code}` | Path: `doc_code` | Maps obligations for that regulatory document |
 | `POST /api/mapping/map/obligations` | JSON: `obligation_ids: int[]` | Maps the specified obligation IDs |
+| `GET /api/mapping/repository` | None | Active indexed enterprise documents (policies/SOPs) and active control/system registers, including source versions and linked-obligation counts |
 | `GET /api/mapping/impact/{doc_code}` | Path: `doc_code` | Per obligation, returns matched `policies[]`, `controls[]`, and `systems[]`, including relevance and rationale |
 | `PATCH /api/mapping/mappings/{mapping_id}` | JSON: `review_status` = `PROPOSED`, `CONFIRMED`, or `REJECTED` | Mapping ID and updated review status |
 
-The repository includes a clearly labeled sandbox-only airline policy plus demo control/system registers under `sample_data/enterprise/`. With `ENTERPRISE_LOCAL_PATH=./sample_data/enterprise`, call `POST /api/mapping/ingest` to index them. The file's illustrative retention value is not a real airline requirement; do not use this fixture in production. The CARE Airlines policy DOCX is indexed from `knowledge-base/policies/`; draft DOCX files are stored separately under `knowledge-base/drafts/` and are not indexed as approved policies.
+The repository includes clearly labeled sandbox-only airline policy/SOP examples plus demo control/system registers under `sample_data/enterprise/`. With `ENTERPRISE_LOCAL_PATH=./sample_data/enterprise`, call `POST /api/mapping/ingest` to index them. These fixtures are not real airline requirements or procedures; do not use them in production. The CARE Airlines policy DOCX is indexed from `knowledge-base/policies/`; staged company-policy DOCX drafts are stored under `knowledge-base/policies/drafts/` and are not indexed as approved policies.
 
 ### Agent 4 — Compliance Gap Assessment (`/api/gaps`)
 
@@ -126,8 +128,8 @@ Assessments include `risk_rating`, `risk_score`, `coverage_score`, observation, 
 |---|---|---|
 | `POST /api/policy-drafts/{document_id}` | JSON: `obligation_id`, required `effective_date`, optional mapped `policy_doc_code`, `expiry_date` | HTTP 201 policy/SOP/control draft stored as a `DRAFT` Agent 7 knowledge version; returns source citations and review/publish next steps |
 
-Prerequisites: the obligation must belong to the document, be mapped to an active policy, and have a non-compliant Agent 4 gap. The draft is not official until Agent 6 approves its `KNOWLEDGE_VERSION` review and Agent 7 publishes it. The draft endpoint invokes the configured Azure OpenAI deployment.
-Agent 5 also writes a DOCX copy of the complete approved company policy, appending the proposed amendment and citations. It stores a `-draft-vMajor.Minor.docx` file under `knowledge-base/drafts/` and returns its file reference in `content.knowledge_base_document`. The approved DOCX is not modified during drafting or review.
+Prerequisites: the obligation must belong to the document, be mapped to an active policy, and have a non-compliant Agent 4 gap. The draft endpoint invokes the configured Azure OpenAI deployment.
+Agent 5 also stages a DOCX copy of the company policy with the proposed amendment and citations under `knowledge-base/policies/drafts/`. Its first Agent 6 approval automatically creates an editable company KB version and a second review assigned to a different reviewer. The approved canonical DOCX remains unchanged until that second review is approved and the effective date arrives. The governance scheduler then archives the previous policy under `knowledge-base/policies/archive/`, promotes the approved draft, and asks Agent 3 to re-index it. An Agent 5 draft cannot be published directly through Agent 7.
 
 Example (replace IDs with values from the previous responses):
 
@@ -137,7 +139,7 @@ curl -X POST "http://localhost:8000/api/policy-drafts/123" \
   -d '{"obligation_id":456,"effective_date":"YYYY-MM-DD"}'
 ```
 
-Use the returned `version_id` for the Agent 6/7 gate:
+Use the returned `version_id` to submit the Agent 5 draft for its first Agent 6 review. Approval automatically queues the second-stage company KB review:
 
 ```bash
 curl -X POST "http://localhost:8000/api/reviews/create" \
@@ -148,10 +150,9 @@ curl -X POST "http://localhost:8000/api/reviews/start/REVIEW_ID" \
 curl -X POST "http://localhost:8000/api/reviews/approve/REVIEW_ID" \
   -H "Content-Type: application/json" -H "X-Actor: officer-1" -H "X-Actor-Role: COMPLIANCE_OFFICER" \
   -d '{"remarks":"Reviewed against the cited obligation."}'
-curl -X POST "http://localhost:8000/api/governance/publish" \
-  -H "Content-Type: application/json" \
-  -d '{"version_id":789,"published_by":"officer-1"}'
 ```
+
+Open **Approvals** in the UI, inspect the new company KB review, edit the proposed policy/SOP/control content or future effective date if needed, and download the staged DOCX for review. The second reviewer must differ from the first approver. Approve with that reviewer identity; the version is scheduled automatically and is not effective early. The UI's demo actor headers are placeholders, not authentication.
 
 ### Supplemental — Change Impact & Remediation
 
@@ -206,20 +207,22 @@ Review entities: `OBLIGATION`, `POLICY_MAPPING`, `GAP_ASSESSMENT`, `IMPACT_ANALY
 | `GET /api/governance/knowledge-base/document` | None | Approved company DOCX text preview, filename, blob container and SHA-256 |
 | `GET /api/governance/knowledge-base/document/download` | None | Downloads the approved DOCX |
 | `GET /api/governance/knowledge-base/drafts/{version_id}/download` | Agent 7 knowledge version ID | Downloads that version's staged `-draft` DOCX |
+| `PATCH /api/governance/drafts/{version_id}` | JSON: `review_id`, future `effective_date`, `policy_section`, optional `sop_update`, `control_update`, `action_plan[]`, `rationale`; actor headers | Edits a pending/rework second-stage company KB DOCX without changing the canonical policy |
 
 Version responses contain `id`, entity/version identifiers, status, effective/expiry dates, previous version, publisher and timestamps. `content` is stored in the database but is not included in this response model.
 
-When Agent 7 publishes an effective version with a staged company DOCX, it verifies the source file still matches the hash captured by Agent 5, replaces the canonical blob, commits the governance version, then re-indexes the repository with Agent 3. If the source changed while approval was pending, publication fails with a conflict instead of overwriting newer content. Future-effective versions are promoted and indexed by the governance scheduler on their effective date. If re-indexing fails after publication, retry `POST /api/mapping/ingest`; the API reports this partial outcome explicitly.
+For Agent 5 versions, Agent 7 rejects direct publication until the second-stage review for that exact version is approved. The scheduler retries approved review automation and publishes final company KB versions on their effective date. Before promotion it verifies the canonical file still matches the captured source hash, archives that prior file under its base version, and only then replaces the canonical DOCX. If the source changed while approval was pending, publication fails with a conflict instead of overwriting newer content. If re-indexing fails after publication, retry `POST /api/mapping/ingest`; the API reports this partial outcome explicitly.
 
 ### Company knowledge-base test
 
 1. Put the user-approved file at `knowledge-base/policies/CARE Airlines Enterprise Policy Knowledge Base.docx` in the `knowledge-base` container. Configure `BASE_BLOB_CONTAINER=knowledge-base` and the storage connection string in the backend environment; do not put credentials in the React app.
-2. Verify the backend can read it with `GET /api/governance/knowledge-base/document` and `GET /api/governance/knowledge-base/document/download`. To point the React app at the local backend, run `$env:VITE_API_BASE_URL='http://localhost:8000'; npm run dev` from `airline-ai-assistant-ui/`. The Knowledge Hub's **Company policy DOCX** tab shows the extracted text/hash and offers the approved file download.
+2. Verify the backend can read it with `GET /api/governance/knowledge-base/document` and `GET /api/governance/knowledge-base/document/download`. The React app defaults to `http://localhost:8000`; run `npm run dev` from `airline-ai-assistant-ui/`. Set `VITE_API_BASE_URL` only when intentionally connecting to a different API. The Knowledge Hub's **Company policy DOCX** tab shows the extracted text/hash and offers the approved file download.
 3. Run `POST /api/mapping/ingest`. Confirm the response lists `CARE_AIRLINES_ENTERPRISE_POLICY_KNOWLEDGE_BASE` under `indexed` or `unchanged`. This indexes the blob document alongside the local control/system registers.
 4. To make the existing company policy available to Agent 8, open **Policy Drafts**, import the indexed CARE Airlines policy, submit its `version_id` for Agent 6 review, approve it, then publish it through Agent 7. Ask the Copilot a question answerable from that policy and verify its response cites the published version. Importing does not itself approve or publish the policy.
 5. Follow the Agent 1–4 test path to obtain a regulatory obligation mapped to a policy and a non-compliant gap. Generate an Agent 5 draft using the example request above.
 6. Download the draft from the Policy Drafts screen or `GET /api/governance/knowledge-base/drafts/{version_id}/download`. Confirm the approved company policy remains unchanged and that the draft includes the proposed amendment, action plan and source citation.
-7. Submit the returned `version_id` for Agent 6 review, start the review, and approve with remarks. Then call Agent 7 `POST /api/governance/publish` for that version. Confirm its status is `PUBLISHED`, download the canonical DOCX, and verify Agent 3 has indexed the updated company policy. For a future effective date, verify it remains scheduled and unchanged until that date.
+7. Submit and approve the Agent 5 version through Agent 6. Confirm a second company KB review appears. Edit the draft and effective date in **Approvals**, then start and approve it using a different reviewer identity. Confirm the approved canonical DOCX remains unchanged before the scheduled effective date.
+8. After the effective date, confirm the scheduler promotes the staged DOCX, archives the previous canonical file under `knowledge-base/policies/archive/`, and Agent 3 indexes the updated company policy. Do not call `POST /api/governance/publish` for the original Agent 5 draft.
 
 ### Agent 8 — Compliance Copilot (`/api/copilot`)
 
@@ -228,7 +231,7 @@ When Agent 7 publishes an effective version with a staged company DOCX, it verif
 | `POST /api/copilot/chat` | JSON: `question` (1–2000 chars) | `{answer, sources[], confidence_score}`. If out of scope or no qualifying evidence, answer is `No approved compliance evidence found.` |
 | `POST /api/copilot/search` | JSON: `query`, optional `entity_type`, `limit` (1–20, default 6) | `{results[]}` with entity/version, regulation, clause, policy, control and retrieval confidence |
 
-Copilot sources must be published Agent 7 versions with a linked Agent 6 review in `APPROVED`/`PUBLISHED` status, effective today and not expired. Azure OpenAI embeddings retrieve the top-K evidence; GPT-4o is prompted to use that evidence only. A keyword/intent guard rejects unrelated chat requests before generation. Citations show “Not specified in approved evidence” when a source does not contain a regulation, clause, policy or control field. The Policy Drafts screen can import an indexed policy for review, or draft an update from an assessed gap, and then guide the reviewer through Agent 6 approval and Agent 7 publication.
+Copilot sources must be published Agent 7 versions with a linked Agent 6 review in `APPROVED`/`PUBLISHED` status, effective today and not expired. Azure OpenAI embeddings retrieve the top-K evidence; the configured chat model is prompted to use that evidence only. A keyword/intent guard rejects unrelated chat requests before generation. Citations show “Not specified in approved evidence” when a source does not contain a regulation, clause, policy or control field. The Policy Drafts screen can import an indexed policy for review, or draft an update from an assessed gap, and then guide the reviewer through Agent 6 approval and Agent 7 publication.
 
 ### Agent 9 — Personal Data Discovery (`/api/data-discovery`)
 
@@ -254,14 +257,14 @@ Issue types include `MISSING`, `CORRUPTED`, `MODIFIED`, `SOURCE_UNAVAILABLE`, an
 
 ## Recommended API test sequence
 
-1. **Prepare configuration and database:** use a dedicated disposable PostgreSQL + pgvector database, set Azure/storage settings and the enterprise repository path, then apply SQL migrations `001` through `010` in order. Never use a production database for these tests.
+1. **Prepare configuration and database:** use a dedicated disposable PostgreSQL + pgvector database, set Azure/storage settings and the enterprise repository path, then apply SQL migrations `001` through `011` in order. Never use a production database for these tests.
 2. **Start and check the service:** run `python run.py`; call `GET /api/health`. Confirm database/blob connectivity and the deployment names. Then make a low-cost model-backed test request to verify the configured Azure deployments; health itself does not test deployment availability.
 3. **Load Agent 3 reference data:** call `POST /api/mapping/ingest` so policies, controls and systems are searchable before mapping.
    The bundled `AeroComply_Airline_Compliance_Policy_v1_APPROVED.md` and demo registers are test-only fixtures, not an actual carrier policy.
 4. **Exercise Agent 1 immediately:** call `POST /api/crawl/trigger` for `DGCA`, `CERT-IN`, and `IATA`; check `not_supported`, `total_processed`, and each result. DGCA and CERT-In should ingest public documents; IATA should report `NO_PUBLIC_DOCUMENTS` because its circulars are member-restricted. A `FAILED` result must not be counted as processed. BCAS/ICAO/DPDP remain unsupported. Or register a reachable official source with `POST /api/ingest` and `wait=true`; verify documents, obligations and audit logs.
 5. **Verify Agents 2–4:** inspect extraction output; if not automatically run, call extraction, mapping, then gap analysis in order. Check `GET /api/mapping/impact/{doc_code}` and `GET /api/gaps/{document_id}`. Validate Azure deployment configuration before treating an extraction failure as an agent logic failure.
 6. **Verify Agent 5:** choose an obligation with an identified gap and a mapped active policy; post to `/api/policy-drafts/{document_id}` with its `obligation_id` and an ISO `effective_date`. Confirm response `version_status: DRAFT`, source citations, and corresponding Agent 7 version. If prerequisites fail, resolve the returned 404/409 rather than bypassing them. Impact analysis is an additional workflow at `/api/impact-analysis/{document_id}`, not Agent 5 policy drafting.
-7. **Review and publish through Agents 6–7:** create/start/approve the draft's `KNOWLEDGE_VERSION` review using headers `X-Actor: officer-1` and `X-Actor-Role: COMPLIANCE_OFFICER`; then publish its version ID through Agent 7. Confirm history and semantic search. A draft cannot be published without approval.
+7. **Review through Agents 6–7:** approve the first `KNOWLEDGE_VERSION` review. Confirm the system creates an editable company KB draft and a second review. Use a distinct authorized reviewer for that second review, verify the future effective date, and approve it. The scheduler publishes on that date, archives the prior DOCX, and re-indexes the company policy. Direct publication of the original Agent 5 version is rejected.
    To make the baseline company policy available to Copilot, open the UI's `/drafts` page, select the indexed policy, import it, review the displayed text, submit it to Agent 6, start the officer review, approve with remarks, and publish via Agent 7. This approval UI uses demo identity headers; replace them with authenticated identities before production.
 8. **Test Agent 8 last:** call `/api/copilot/search` to verify eligible evidence is indexed, then `/api/copilot/chat`. Try an unrelated or unsupported question and a question with no matching published evidence; chat should return the no-evidence message. Search with no matches should return `{results: []}`.
 9. **Test Agent 9:** scan only disposable/authorized data with `POST /api/data-discovery/scan`; inspect `/api/data-discovery/findings`, `/reports`, and `/dashboard`.
@@ -298,3 +301,55 @@ Copilot chat request:
   "question": "What does DGCA require for passenger API retention?"
 }
 ```
+
+## Local UI validation and judges demo
+
+Use a dedicated development database and approved demo data. Do not point the UI at production: Agent 5–7 workflows write drafts/reviews/publications, Agent 9 scans configured data sources, and Agent 10 can fetch sources or repair embeddings.
+
+### Start locally
+
+In PowerShell, start the backend in one terminal:
+
+```powershell
+Set-Location .\backend
+python run.py
+```
+
+In a second terminal, start the UI:
+
+```powershell
+Set-Location .\airline-ai-assistant-ui
+npm ci       # first setup only
+npm run dev
+```
+
+The UI API client defaults to `http://localhost:8000`. To use another local API, set `$env:VITE_API_BASE_URL='http://localhost:8000'` before `npm run dev`; Vite reads this setting at startup. Check `http://localhost:8000/api/health` and the UI pages before running any model-backed operation. API health confirms configured dependencies, not Azure model availability.
+
+### Safe verification
+
+From `backend/`, run the isolated unit coverage for Agents 1–10 and supplemental impact analysis:
+
+```powershell
+python -m pytest -q `
+  tests/test_agent1_units.py tests/test_regulatory_crawler_units.py `
+  tests/test_agent2_units.py tests/test_agent3_units.py tests/test_agent4_units.py `
+  tests/test_policy_drafting_service_units.py tests/test_review_agent_units.py `
+  tests/test_knowledge_governance_agent_units.py tests/test_policy_import_units.py `
+  tests/test_agent8_units.py tests/test_agent9_units.py tests/test_agent10_units.py `
+  tests/test_impact_analyzer_units.py `
+  -k "not parse_and_split_sample and not chunker_keeps_clause_refs"
+```
+
+These are mocked/unit tests and do not call Azure, scan configured sources, or write to a database. The filter excludes three sample-dependent tests because the corresponding PDF/HTML/policy fixtures are not present in the checkout. Build the UI from `airline-ai-assistant-ui/` with `npm run build`. In the UI, confirm the Agents 1–8 workflow pages load, **Personal data discovery** shows Agent 9, and **Repository health** includes the Agent 10 scan and its development-environment confirmation. The Agent 1 watchdog restore test is separate.
+
+For manual Agent 9 validation, choose only authorized, disposable sources and the smallest useful sample limit; findings retain field metadata/counts, not raw sampled values. Optional AI validation remains disabled by default. Agent 10 scans registered regulatory sources and enterprise files and may repair embeddings, so run it only against a disposable environment. Do not trigger repeated ingestion/reindexing during UI checks: unchanged Agent 3 content is cached, while new/changed content can incur embedding cost.
+
+### Suggested judges walkthrough
+
+1. Use a preloaded development database and confirm the CARE Airlines policy is already indexed and published through Agent 6/7. This avoids paying to re-embed the same document during the demonstration.
+2. Show the regulatory dashboard/feed, then a prepared obligation, its policy/control mapping, and gap analysis (Agents 1–4). Prefer preloaded records over a live crawl.
+3. Generate one policy draft from a prepared gap (Agent 5), then demonstrate review and publication through Agents 6–7. Explain that AI output remains a draft until an officer approves it.
+4. Ask Copilot one question answerable from the published CARE policy and point out its citations. Then ask an unrelated question such as “What is the Sun?” to demonstrate that it refuses to invent a compliance answer without approved evidence.
+5. If the demo database has a harmless synthetic source, run one small Agent 9 scan. Show Agent 10 only after confirming its source configuration is non-production; otherwise use the unit-test output rather than initiating a live repository scan.
+
+Token controls are conservative defaults: Agent 2/4 completion caps are 900 tokens, Agent 5 is 1,400, impact analysis is 1,000, and Agent 8 is 900 with an 8,000-character evidence-context limit. Agent 3 uses fewer retrieved candidates and shorter snippets, larger chunks with less overlap, and skips unchanged files. Keep the existing hash-based caches; re-index only when source content changes.

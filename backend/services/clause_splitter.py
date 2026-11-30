@@ -19,7 +19,7 @@ _KEYWORD_START = re.compile(
     r"^(?:section|clause|para(?:graph)?|rule|regulation|article)\s+(\d{1,3}[A-Z]?(?:\.\d{1,3}){0,4})\s*[.:)\-–]?\s*",
     re.I,
 )
-_NUMERIC_START = re.compile(r"^(\d{1,2}(?:\.\d{1,3}){0,4})[.)]?\s+(?=[A-Z(\"'“])")
+_NUMERIC_START = re.compile(r"^(\d{1,2}[A-Z]?(?:\.\d{1,3}){0,4})[.)]?\s+(?=[A-Z(\"'“])")
 _SUB_START = re.compile(r"^\(?([a-z]|[ivx]{1,5})\)\s+", re.I)
 _TOC_LINE = re.compile(r"(\.{4,}|…{2,}|\s{3,})\s*\d{1,4}\s*$")
 
@@ -42,7 +42,7 @@ class ClauseSplitter:
         self.fallback_chars = fallback_chunk_chars
 
     def split(self, text: str) -> list[Clause]:
-        lines = [ln.strip() for ln in text.splitlines()]
+        lines = [ln.strip().lstrip("\ufffd\u2018") for ln in text.splitlines()]
         lines = [ln for ln in lines if not _TOC_LINE.search(ln)]
 
         raw: list[Clause] = []

@@ -84,6 +84,10 @@ class PolicyDraftingAgent:
                 "completion_tokens": draft.completion_tokens,
                 "source_fingerprint": context["fingerprint"],
             },
+            "workflow": {
+                "stage": "AGENT5_POLICY_DRAFT",
+                "base_version_number": latest.version_number if latest else "legacy",
+            },
         }
         try:
             knowledge_base = KnowledgeBaseDocumentService(BlobStorageService(self.settings), self.settings)
@@ -137,8 +141,8 @@ class PolicyDraftingAgent:
             "sources": context["sources"],
             "next_steps": [
                 f"Submit knowledge version {version.id} for Agent 6 review as KNOWLEDGE_VERSION.",
-                f"After approval, publish it through Agent 7 using version_id {version.id}.",
-                "The draft is not official or effective until Agent 6 approval and Agent 7 publication.",
+                "The first approval creates an editable company KB draft for a second, independent Agent 6 review.",
+                "After the second approval, Agent 7 publishes the version on its scheduled effective date.",
             ],
         }
 

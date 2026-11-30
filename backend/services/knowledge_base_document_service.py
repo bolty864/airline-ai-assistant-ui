@@ -8,7 +8,7 @@ from typing import Any
 
 from docx import Document
 
-from services.blob_storage import BlobStorageService
+from services.blob_storage import BlobNotFoundError, BlobStorageService
 from services.governance_exceptions import GovernanceConflictError, GovernanceValidationError
 from settings import Settings
 
@@ -34,7 +34,13 @@ class KnowledgeBaseDocumentService:
         if not re.fullmatch(r"v\d+\.\d+", version, re.IGNORECASE):
             raise GovernanceValidationError("Draft version must use the vMajor.Minor format")
         draft_name = f"{PurePosixPath(self.filename).stem}-draft-{version}{PurePosixPath(self.filename).suffix}"
-        return f"{self.settings.knowledge_base_blob_container}/drafts/{draft_name}"
+        return f"{self.settings.knowledge_base_blob_container}/policies/drafts/{draft_name}"
+
+    def archive_blob_path(self, version: str) -> str:
+        if not re.fullmatch(r"(?:v\d+\.\d+|legacy)", version, re.IGNORECASE):
+            raise GovernanceValidationError("Archive version must use vMajor.Minor or legacy")
+        archive_name = f"{PurePosixPath(self.filename).stem}-{version}{PurePosixPath(self.filename).suffix}"
+        return f"{self.settings.knowledge_base_blob_container}/policies/archive/{archive_name}"
 
     async def get_document(self) -> dict[str, Any]:
         data = await self.blob.download(self.canonical_blob_path, max_bytes=MAX_KNOWLEDGE_BASE_BYTES)
@@ -54,7 +60,44 @@ class KnowledgeBaseDocumentService:
     async def create_draft(self, version: str, content: dict[str, Any], effective_date: str) -> dict[str, str]:
         original = await self.download_document()
         source_sha256 = hashlib.sha256(original).hexdigest()
+        draft_data = self._render_draft(original, version, content, effective_date)
+        draft_sha256 = hashlib.sha256(draft_data).hexdigest()
+        draft_path = self.draft_blob_path(version)
+        await self.blob.upload(draft_path, draft_data, draft_sha256, DOCX_CONTENT_TYPE)
+        return {
+            "document_code": self.document_code,
+            "canonical_blob_path": self.canonical_blob_path,
+            "draft_blob_path": draft_path,
+            "source_sha256": source_sha256,
+            "draft_sha256": draft_sha256,
+            "version": version,
+        }
 
+    async def update_draft(
+        self, version: str, content: dict[str, Any], effective_date: str, reference: dict[str, Any],
+    ) -> dict[str, str]:
+        self._validate_reference(reference)
+        original = await self.download_document()
+        source_sha256 = hashlib.sha256(original).hexdigest()
+        if source_sha256 != reference["source_sha256"]:
+            raise GovernanceConflictError(
+                "The approved draft is based on an older knowledge-base file; re-index and create a fresh draft."
+            )
+        draft_data = self._render_draft(original, version, content, effective_date)
+        draft_sha256 = hashlib.sha256(draft_data).hexdigest()
+        draft_path = self.draft_blob_path(version)
+        await self.blob.upload(draft_path, draft_data, draft_sha256, DOCX_CONTENT_TYPE)
+        return {
+            "document_code": self.document_code,
+            "canonical_blob_path": self.canonical_blob_path,
+            "draft_blob_path": draft_path,
+            "source_sha256": source_sha256,
+            "draft_sha256": draft_sha256,
+            "version": version,
+        }
+
+    @staticmethod
+    def _render_draft(original: bytes, version: str, content: dict[str, Any], effective_date: str) -> bytes:
         document = Document(io.BytesIO(original))
         document.add_page_break()
         document.add_heading("Approved Policy Amendments", level=1)
@@ -87,18 +130,7 @@ class KnowledgeBaseDocumentService:
 
         buffer = io.BytesIO()
         document.save(buffer)
-        draft_data = buffer.getvalue()
-        draft_sha256 = hashlib.sha256(draft_data).hexdigest()
-        draft_path = self.draft_blob_path(version)
-        await self.blob.upload(draft_path, draft_data, draft_sha256, DOCX_CONTENT_TYPE)
-        return {
-            "document_code": self.document_code,
-            "canonical_blob_path": self.canonical_blob_path,
-            "draft_blob_path": draft_path,
-            "source_sha256": source_sha256,
-            "draft_sha256": draft_sha256,
-            "version": version,
-        }
+        return buffer.getvalue()
 
     async def download_draft(self, reference: dict[str, Any]) -> bytes:
         self._validate_reference(reference)
@@ -107,14 +139,26 @@ class KnowledgeBaseDocumentService:
             raise GovernanceConflictError("The staged knowledge-base draft changed after review")
         return data
 
-    async def replace_with_draft(self, reference: dict[str, Any]) -> bytes:
+    async def replace_with_draft(self, reference: dict[str, Any], archive_version: str = "legacy") -> bytes:
         self._validate_reference(reference)
         original = await self.download_document()
-        if hashlib.sha256(original).hexdigest() != reference["source_sha256"]:
+        original_sha256 = hashlib.sha256(original).hexdigest()
+        if original_sha256 != reference["source_sha256"]:
             raise GovernanceConflictError(
                 "The approved draft is based on an older knowledge-base file; re-index and create a fresh draft."
             )
         draft = await self.download_draft(reference)
+        archive_path = self.archive_blob_path(archive_version)
+        try:
+            archived = await self.blob.download(archive_path, max_bytes=MAX_KNOWLEDGE_BASE_BYTES)
+        except BlobNotFoundError:
+            await self.blob.upload(archive_path, original, original_sha256, DOCX_CONTENT_TYPE)
+        else:
+            if hashlib.sha256(archived).hexdigest() != original_sha256:
+                raise GovernanceConflictError(
+                    f"Archive path for the previous knowledge-base version already contains different content: "
+                    f"{archive_path}"
+                )
         await self.blob.upload(
             self.canonical_blob_path,
             draft,
@@ -133,9 +177,14 @@ class KnowledgeBaseDocumentService:
 
     def _validate_reference(self, reference: dict[str, Any]) -> None:
         version = str(reference.get("version") or "")
+        allowed_draft_paths = {
+            self.draft_blob_path(version),
+            f"{self.settings.knowledge_base_blob_container}/drafts/"
+            f"{PurePosixPath(self.filename).stem}-draft-{version}{PurePosixPath(self.filename).suffix}",
+        } if re.fullmatch(r"v\d+\.\d+", version, re.IGNORECASE) else set()
         if (reference.get("document_code") != self.document_code
                 or reference.get("canonical_blob_path") != self.canonical_blob_path
-                or reference.get("draft_blob_path") != self.draft_blob_path(version)
+                or reference.get("draft_blob_path") not in allowed_draft_paths
                 or not re.fullmatch(r"[a-f0-9]{64}", str(reference.get("source_sha256") or ""))
                 or not re.fullmatch(r"[a-f0-9]{64}", str(reference.get("draft_sha256") or ""))):
             raise GovernanceValidationError("The knowledge-base file reference is invalid")

@@ -51,6 +51,11 @@ async def map_document(doc_code: str, svc: Agent3Service = Depends(_svc)):
 async def map_obligations(body: ObligationIds, svc: Agent3Service = Depends(_svc)):
     return await svc.map_obligations(body.obligation_ids)
 
+@router.get("/repository")
+async def repository_assets(svc: Agent3Service = Depends(_svc)):
+    """List active indexed policies/SOPs and the control/system registers."""
+    return await svc.repository_assets()
+
 
 @router.get("/impact/{doc_code}")
 async def impact(doc_code: str, svc: Agent3Service = Depends(_svc)):

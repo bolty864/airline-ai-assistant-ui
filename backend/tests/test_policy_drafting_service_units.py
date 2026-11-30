@@ -82,8 +82,12 @@ def test_policy_drafting_service_uses_structured_response_and_returns_usage():
             )
 
     client = FakeClient()
-    result = asyncio.run(PolicyDraftingService(client, Settings()).generate({"obligation": "retain records"}))
+    settings = Settings(azure_openai_deployment="gpt-5-nano")
+    result = asyncio.run(PolicyDraftingService(client, settings).generate({"obligation": "retain records"}))
 
     assert result.policy_section == "Updated requirement"
     assert (result.prompt_tokens, result.completion_tokens) == (42, 18)
     assert client.request["response_format"]["json_schema"]["name"] == "policy_update_draft"
+    assert client.request["max_completion_tokens"] == settings.policy_drafting_max_completion_tokens
+    assert client.request["reasoning_effort"] == "low"
+    assert "max_tokens" not in client.request and "temperature" not in client.request
