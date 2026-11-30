@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Alert, Box, Button, Card, CardActions, CardContent, Stack, Typography } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader, StatusChip, LoadState, fmtDate } from '../components/common.jsx';
+import { PageHeader, StatusChip, LoadState, fmtDate, displayDocumentTitle } from '../components/common.jsx';
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
 const columns = [
   { field: 'regulator', headerName: 'Source', width: 110 },
-  { field: 'title', headerName: 'Title', flex: 1, minWidth: 260 },
+  { field: 'title', headerName: 'Title', flex: 1, minWidth: 260, renderCell: (params) => displayDocumentTitle(params.value) },
   { field: 'version_tag', headerName: 'Version', width: 100 },
   { field: 'last_verified_at', headerName: 'Last verified', width: 180, valueFormatter: (p) => fmtDate(p.value) },
   { field: 'status', headerName: 'Status', width: 130, renderCell: (p) => <StatusChip value={p.value} /> },
@@ -54,7 +54,7 @@ export default function RegulatoryFeed() {
                     <Typography variant="overline" color="text.secondary">{d.regulator}</Typography>
                     <StatusChip value={d.status} />
                   </Stack>
-                  <Typography variant="h6" fontWeight={600}>{d.title}</Typography>
+                  <Typography variant="h6" fontWeight={600}>{displayDocumentTitle(d.title)}</Typography>
                   <Typography variant="body2" color="text.secondary">Updated {fmtDate(d.updated_at)}</Typography>
                 </CardContent>
                 <CardActions>

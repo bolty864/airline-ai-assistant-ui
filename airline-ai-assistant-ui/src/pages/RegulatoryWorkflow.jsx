@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Chip, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components/common.jsx';
+import { PageHeader, KpiCard, Panel, StatusChip, LoadState, displayDocumentTitle } from '../components/common.jsx';
 import { pendingAssets, useWorkspace } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
@@ -16,10 +16,10 @@ const STEPS = [
 ];
 
 const UPLOAD_STEPS = [
-  'Store regulatory file with Agent 1',
-  'Extract obligations with Agent 2',
-  'Map obligations with Agent 3',
-  'Assess compliance gaps with Agent 4',
+  'Regulatory monitoring: store file',
+  'Obligation extraction',
+  'Policy mapping',
+  'Gap analysis',
 ];
 
 function isOfficialCertIn(document) {
@@ -39,7 +39,7 @@ function localDate() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export default function DemoCockpit() {
+export default function RegulatoryWorkflow() {
   const ws = useWorkspace(['documents', 'health', 'obligations', 'gaps', 'impacts']);
   const navigate = useNavigate();
   const h = ws.health;
@@ -103,7 +103,7 @@ export default function DemoCockpit() {
         const crawlResults = crawl.ingested_documents?.['CERT-IN'] ?? [];
         if (!crawlResults.some((item) => ['NEW_DOC', 'DOC_UPDATED', 'DOC_UNCHANGED'].includes(item.event))) {
           const failure = crawlResults.find((item) => item.error)?.error;
-          throw new Error(failure || 'Agent 1 found no public CERT-In document to analyze.');
+          throw new Error(failure || 'Regulatory monitoring found no public CERT-In document to analyze.');
         }
         docs = (await api.listDocuments()).documents ?? [];
         certInDocuments = docs.filter(isOfficialCertIn);
@@ -123,7 +123,7 @@ export default function DemoCockpit() {
         const indexedCodes = [...(indexed.indexed ?? []), ...(indexed.unchanged ?? [])];
         const failure = (indexed.failed ?? []).find((item) => item.path?.includes('CARE Airlines Enterprise Policy'));
         if (!indexedCodes.includes(code)) {
-          throw new Error(failure?.error || 'Agent 3 did not index the CARE Airlines policy document.');
+          throw new Error(failure?.error || 'Knowledge indexing did not include the CARE Airlines policy document.');
         }
       } catch (error) {
         repositoryError = error;
@@ -135,18 +135,18 @@ export default function DemoCockpit() {
         extraction = await api.extractObligationsSync(targetDocument.id, targetDocument.obligation_count === 0);
       } catch (error) {
         const repositoryFailure = repositoryError
-          ? ` Agent 3 policy indexing also failed: ${repositoryError.message}`
+          ? ` Knowledge indexing also failed: ${repositoryError.message}`
           : '';
-        throw new Error(`Agent 2 extraction failed: ${error.message}.${repositoryFailure}`);
+        throw new Error(`Obligation extraction failed: ${error.message}.${repositoryFailure}`);
       }
       const obligationData = await api.documentObligations(targetDocument.doc_code);
       obligationsCount = obligationData.obligations?.length ?? extraction.obligations_extracted ?? 0;
       if (obligationsCount === 0) {
-        throw new Error(`Agent 2 returned ${extraction.status} with no obligations for ${targetDocument.doc_code}.`);
+        throw new Error(`Obligation extraction returned ${extraction.status} with no obligations for ${targetDocument.doc_code}.`);
       }
       if (repositoryError) {
         throw new Error(
-          `Agent 2 saved ${obligationsCount} obligations, but Agent 3 policy indexing failed: ${repositoryError.message}`,
+          `Obligation extraction saved ${obligationsCount} obligations, but knowledge indexing failed: ${repositoryError.message}`,
         );
       }
 
@@ -165,7 +165,7 @@ export default function DemoCockpit() {
         !['no gap', 'compliant'].includes((item.gap_type ?? '').trim().toLowerCase()),
       ).length;
       setSummary({
-        source: targetDocument.title,
+        source: displayDocumentTitle(targetDocument.title),
         docCode: targetDocument.doc_code,
         obligations: obligationsCount,
         mapped: mappedCount,
@@ -181,7 +181,7 @@ export default function DemoCockpit() {
         setStep(STEPS.length);
         setMessage({
           severity: 'success',
-          text: 'Regulatory analysis completed. No policy gap was identified, so Agent 5 correctly created no draft.',
+          text: 'Regulatory analysis completed. No policy gap was identified, so no policy draft was created.',
         });
         return;
       }
@@ -192,7 +192,7 @@ export default function DemoCockpit() {
         setStep(STEPS.length);
         setMessage({
           severity: 'warning',
-          text: `Agent 4 saved ${gapsCount} gap(s), but Agent 3 found no mapped policy for this obligation; no draft was generated.`,
+          text: `Gap analysis saved ${gapsCount} gap(s), but no mapped policy was found for this obligation; no draft was generated.`,
         });
         return;
       }
@@ -211,7 +211,7 @@ export default function DemoCockpit() {
       setStep(STEPS.length);
       setMessage({
         severity: 'success',
-        text: `Live workflow complete. Agent 5 saved draft ${draft.version} (version ${draft.version_id}); it remains pending human review.`,
+        text: `Live workflow complete. Policy drafting saved version ${draft.version} (${draft.version_id}); it remains pending human review.`,
       });
     } catch (error) {
       setMessage({ severity: 'error', text: error.message || 'The live workflow failed.' });
@@ -243,7 +243,7 @@ export default function DemoCockpit() {
       const obligationData = await api.documentObligations(uploaded.doc_code);
       const obligations = obligationData.obligations?.length ?? extraction.obligations_extracted ?? 0;
       if (obligations === 0) {
-        throw new Error(`Agent 2 returned ${extraction.status} with no obligations to map.`);
+        throw new Error(`Obligation extraction returned ${extraction.status} with no obligations to map.`);
       }
 
       startUploadStep(2);
@@ -271,8 +271,8 @@ export default function DemoCockpit() {
       setUploadMessage({
         severity: report.status === 'PENDING_MAPPING' ? 'warning' : 'success',
         text: report.status === 'PENDING_MAPPING'
-          ? 'Agents 1–4 ran, but some mappings are still pending. Review the document and rerun gap analysis after mapping completes.'
-          : 'Agents 1–4 completed in sequence. Policy drafting and approval remain separate steps.',
+          ? 'Regulatory monitoring, obligation extraction, policy mapping, and gap analysis ran, but some mappings are still pending. Review the document and rerun gap analysis after mapping completes.'
+          : 'Regulatory monitoring, obligation extraction, policy mapping, and gap analysis completed in sequence. Policy drafting and approval remain separate steps.',
       });
       setUploadFile(null);
       setUploadTitle('');
@@ -297,12 +297,12 @@ export default function DemoCockpit() {
   return (
     <>
       <PageHeader
-        eyebrow="Demo mode"
-        title="Executive cockpit"
+        eyebrow="Regulatory workflow"
+        title="Regulatory workflow"
         subtitle="Run a real CERT-In → company policy → obligations → mappings → gap → draft workflow"
         actions={
           <Button variant="contained" onClick={runLiveWorkflow} disabled={running || uploadRunning || ws.loading}>
-            {running ? 'Running agents…' : 'Play live workflow'}
+            {running ? 'Running workflow…' : 'Run live workflow'}
           </Button>
         }
       />
@@ -344,12 +344,16 @@ export default function DemoCockpit() {
                 variant="contained"
                 onClick={runUploadedWorkflow}
                 disabled={running || uploadRunning || ws.loading || !uploadFile || !uploadRegulator.trim()}
+                sx={{
+                  color: '#FFFFFF',
+                  '&.Mui-disabled': { color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' },
+                }}
               >
-                {uploadRunning ? 'Running agents…' : 'Upload and run Agents 1–4'}
+                {uploadRunning ? 'Running workflow…' : 'Upload and run'}
               </Button>
             </Stack>
             <Typography variant="caption" color="text.secondary">
-              Files are stored in the regulatory repository, then Agents 2, 3, and 4 run in sequence.
+              Files are stored in the regulatory repository, then obligation extraction, policy mapping, and gap analysis run in sequence.
               Keep your original file; manual uploads cannot be restored automatically from a regulator website.
             </Typography>
             {uploadRunning && (
@@ -404,23 +408,23 @@ export default function DemoCockpit() {
         </Box>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' }, gap: 2, mb: 2 }}>
-          <Panel title="Agent status">
+          <Panel title="Workflow services">
             <Stack spacing={1.5}>
               {[
-                { name: 'Monitoring agent', status: h ? 'Healthy' : 'ERROR' },
+                { name: 'Regulatory monitoring', status: h ? 'Healthy' : 'ERROR' },
                 {
-                  name: 'Extraction agent',
+                  name: 'Obligation extraction',
                   status: ws.obligations.length ? 'Healthy' : running && step === 3 ? 'Running' : 'No data',
                 },
                 {
-                  name: 'Mapping agent',
+                  name: 'Policy mapping',
                   status: ws.impacts.length ? 'Healthy' : running && step === 4 ? 'Running' : 'No data',
                 },
                 {
-                  name: 'Gap agent',
+                  name: 'Gap analysis',
                   status: ws.gaps.length ? 'Healthy' : running && step === 5 ? 'Running' : 'No data',
                 },
-                { name: 'Repository agent', status: h?.watchdog_active ? 'Self-Healing' : 'Healthy' },
+                { name: 'Repository integrity', status: h?.watchdog_active ? 'Self-Healing' : 'Healthy' },
               ].map((agent) => (
                 <Stack key={agent.name} direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="body2">{agent.name}</Typography>
@@ -441,7 +445,7 @@ export default function DemoCockpit() {
             </Stack>
             <Typography variant="caption" color="text.secondary" display="block" mt={2}>
               {running ? phase : step === 0
-                ? 'Counts reflect API data. “Play live workflow” executes the connected agents.'
+                ? 'Counts reflect API data. “Run live workflow” executes the connected services.'
                 : 'Workflow run finished; use the result message above for its outcome.'}
             </Typography>
           </Panel>

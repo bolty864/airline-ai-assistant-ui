@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
-import { PageHeader, EmptyState } from '../components/common.jsx';
+import { PageHeader, EmptyState, displayDocumentTitle } from '../components/common.jsx';
 import { api } from '../services/api.js';
 
 const documentColumns = [
   { field: 'doc_code', headerName: 'Code', width: 230 },
-  { field: 'title', headerName: 'Title', flex: 1, minWidth: 240 },
+  { field: 'title', headerName: 'Title', flex: 1, minWidth: 240, renderCell: (params) => displayDocumentTitle(params.value) },
   { field: 'version_tag', headerName: 'Source version', width: 140 },
   { field: 'section_count', headerName: 'Sections', width: 110 },
   { field: 'filename', headerName: 'File', flex: 1, minWidth: 220 },
@@ -140,10 +140,10 @@ export default function Knowledge() {
       ) : (
         <>
           {tab === 0 && (
-            <Card>{policies.length ? <DataGrid rows={policies} columns={documentColumns} getRowId={(row) => row.id} autoHeight disableRowSelectionOnClick hideFooter /> : <EmptyState text="No indexed policies. Add a policy to the enterprise repository and run Agent 3 repository ingest." />}</Card>
+            <Card>{policies.length ? <DataGrid rows={policies} columns={documentColumns} getRowId={(row) => row.id} autoHeight disableRowSelectionOnClick hideFooter /> : <EmptyState text="No indexed policies. Add a policy to the enterprise repository and refresh indexed knowledge." />}</Card>
           )}
           {tab === 1 && (
-            <Card>{sops.length ? <DataGrid rows={sops} columns={documentColumns} getRowId={(row) => row.id} autoHeight disableRowSelectionOnClick hideFooter /> : <EmptyState text="No indexed SOPs. Add an SOP to the enterprise repository and run Agent 3 repository ingest." />}</Card>
+            <Card>{sops.length ? <DataGrid rows={sops} columns={documentColumns} getRowId={(row) => row.id} autoHeight disableRowSelectionOnClick hideFooter /> : <EmptyState text="No indexed SOPs. Add an SOP to the enterprise repository and refresh indexed knowledge." />}</Card>
           )}
           {tab === 2 && (
             <Card>{repository?.controls?.length ? <DataGrid rows={repository.controls.map((row) => ({ ...row, id: row.code }))} columns={controlColumns} autoHeight disableRowSelectionOnClick hideFooter /> : <EmptyState text="No active controls found in the indexed control register." />}</Card>
@@ -154,7 +154,7 @@ export default function Knowledge() {
           {tab === 4 && (
             <Stack spacing={2}>
               <TextField select label="Repository document" value={historyDocId} onChange={(event) => setHistoryDocId(event.target.value)} sx={{ maxWidth: 560 }}>
-                {documents.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.title} ({item.doc_type})</MenuItem>)}
+                {documents.map((item) => <MenuItem key={item.id} value={String(item.id)}>{displayDocumentTitle(item.title)} ({item.doc_type})</MenuItem>)}
               </TextField>
               {versionsError && <Alert severity="error">{versionsError}</Alert>}
               <Card>
@@ -163,7 +163,7 @@ export default function Knowledge() {
                     : <EmptyState text="No indexed or governed versions found for this document." />}
               </Card>
               {selectedHistoryDoc && versions.length === 0 && (
-                <Alert severity="info">Showing the current indexed source version. No Agent 7 governance versions have been created for this document yet.</Alert>
+                <Alert severity="info">Showing the current indexed source version. No governed knowledge versions have been created for this document yet.</Alert>
               )}
             </Stack>
           )}

@@ -70,7 +70,7 @@ export default function RepositoryHealth() {
               {running ? 'Running…' : 'Test watchdog restore'}
             </Button>
             <Button variant="contained" onClick={runRepositoryScan} disabled={repositoryScanBusy || !scanConfirmed}>
-              {repositoryScanBusy ? 'Scanning…' : 'Run Agent 10 scan'}
+              {repositoryScanBusy ? 'Scanning…' : 'Scan repository integrity'}
             </Button>
           </Stack>
         }
@@ -81,7 +81,7 @@ export default function RepositoryHealth() {
         place; the watchdog restores the file from its source.
       </Alert>
       <Alert severity="warning" sx={{ mb: 1 }}>
-        Agent 10 scans registered regulatory sources and enterprise files; it may re-index content or rebuild published
+        The repository integrity scan checks registered regulatory sources and enterprise files; it may re-index content or rebuild published
         knowledge embeddings. Run it only against an authorized development or disposable environment.
       </Alert>
       <FormControlLabel
@@ -148,7 +148,7 @@ export default function RepositoryHealth() {
             {repositoryScan && (
               <Box mt={2}>
                 <Typography variant="body2" mb={1}>
-                  Agent 10: {repositoryScan.scanned} scanned · {repositoryScan.healthy} healthy ·
+                  Repository integrity scan: {repositoryScan.scanned} scanned · {repositoryScan.healthy} healthy ·
                   {' '}{repositoryScan.recovered} recovered · {repositoryScan.issues_detected} issues ·
                   {' '}{repositoryScan.failed} failed
                   {repositoryScan.skipped ? ' (another scan is already running)' : ''}

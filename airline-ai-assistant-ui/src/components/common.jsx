@@ -32,6 +32,13 @@ export function fmtDate(value) {
   return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
 }
 
+export function displayDocumentTitle(value) {
+  if (typeof value !== 'string') return value;
+  return value
+    .replace(/\bDEMO\s+ONLY\b\s*[-–—:]?\s*/gi, 'Illustrative sample — ')
+    .replace(/\bDEMO\b/gi, 'sample');
+}
+
 export function PageHeader({ eyebrow, title, subtitle, actions }) {
   return (
     <Stack

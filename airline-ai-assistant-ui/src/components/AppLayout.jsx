@@ -47,7 +47,7 @@ const SECTIONS = [
       { to: '/health', text: 'Repository health', icon: HealthAndSafetyOutlined },
       { to: '/data-discovery', text: 'Personal data discovery', icon: SearchOutlined },
       { to: '/copilot', text: 'AI copilot chat', icon: ChatOutlined },
-      { to: '/demo', text: 'Demo mode', icon: PlayCircleOutline },
+      { to: '/workflow', text: 'Regulatory workflow', icon: PlayCircleOutline },
     ],
   },
   { label: 'Admin', color: '#9A9399', items: [{ to: '/settings', text: 'Sources, users & config', icon: SettingsOutlined }] },
@@ -191,12 +191,6 @@ function Sidebar({ collapsed, onToggle }) {
         ))}
       </Box>
 
-      {!collapsed && (
-        <Box sx={{ m: 1.5, p: 1.5, borderRadius: 3, bgcolor: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <Typography variant="caption" sx={{ color: '#BFB6BB' }}>Demo workspace</Typography>
-          <Typography variant="body2" color="#FFFFFF" fontWeight={600}>Dummy data active</Typography>
-        </Box>
-      )}
     </Box>
   );
 }
@@ -250,7 +244,6 @@ export default function AppLayout() {
               <Avatar sx={{ width: 36, height: 36, bgcolor: '#8E8590', color: '#FFFFFF', fontSize: 14, fontWeight: 700 }}>CO</Avatar>
               <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
                 <Typography variant="body2" fontWeight={700} lineHeight={1.1}>Compliance Officer</Typography>
-                <Typography variant="caption" color="text.secondary">Demo user</Typography>
               </Box>
             </Stack>
           </Stack>

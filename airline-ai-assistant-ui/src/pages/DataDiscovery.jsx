@@ -92,7 +92,7 @@ export default function DataDiscovery() {
       <PageHeader
         eyebrow="Operations"
         title="Personal data discovery"
-        subtitle="Agent 9 scans explicitly selected, backend-configured sources for data indicators."
+        subtitle="Scan explicitly selected, backend-configured sources for personal-data indicators."
       />
 
       <Alert severity="warning" sx={{ mb: 2 }}>
@@ -145,7 +145,7 @@ export default function DataDiscovery() {
                 label="I confirm the selected sources are authorized and non-production."
               />
               <Button variant="contained" onClick={runScan} disabled={scanDisabled}>
-                {running ? 'Scanning…' : 'Run Agent 9 scan'}
+                {running ? 'Scanning…' : 'Run discovery scan'}
               </Button>
             </Stack>
             <Typography variant="caption" color="text.secondary">

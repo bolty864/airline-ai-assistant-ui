@@ -1,4 +1,4 @@
-// Dummy data. Shapes mirror the AeroComply API schemas (DocumentOut, ObligationOut,
+// Sample data. Shapes mirror the AeroComply API schemas (DocumentOut, ObligationOut,
 // GapAssessmentOut, ChangeImpactOut, RemediationTaskOut, ...) so the API can replace
 // these arrays without touching the components.
 
@@ -51,7 +51,7 @@ export const regulationClauses = [
   { clause: '6.1', text: 'Passport and visa data shall be encrypted at rest.' },
 ];
 
-// ObligationOut (Agent 2)
+// Obligation extraction response shape
 export const obligations = [
   { id: 101, doc_code: 'DGCA-CAR-SEC5-X', clause_ref: '4.2', obligation_text: 'Retain passenger API records for a minimum of 5 years', obligation_type: 'RETENTION', owner_function: 'Data Governance', severity: 'HIGH', confidence_score: 95, due_days: 30, citation: 'Passenger API records shall be retained for minimum 5 years.', target_system: 'APIS Scheduler', mapping_status: 'MAPPED' },
   { id: 102, doc_code: 'DGCA-CAR-SEC5-X', clause_ref: '4.5', obligation_text: 'Report API transmission failures to DGCA within 24 hours', obligation_type: 'REPORTING', owner_function: 'Flight Operations', severity: 'HIGH', confidence_score: 91, due_days: 30, citation: 'Failures in API transmission shall be reported to the Authority within 24 hours.', target_system: 'Departure Control System', mapping_status: 'MAPPED' },
@@ -71,7 +71,7 @@ export const obligationExplain = {
   },
 };
 
-// Agent 3 mapping impact (ObligationImpact + Asset shape)
+// Policy mapping impact (ObligationImpact + Asset shape)
 export const mappingImpacts = [
   {
     obligation_id: 101, clause: '4.2', severity: 'HIGH', mapping_status: 'MAPPED',
@@ -93,7 +93,7 @@ export const mappingImpacts = [
   },
 ];
 
-// GapAssessmentOut (Agent 4)
+// Gap assessment response shape
 export const gapAssessments = [
   { id: 1, obligation_id: 101, clause_ref: '4.2', obligation_text: 'Retain passenger API records for a minimum of 5 years', gap_type: 'Retention Mismatch', risk_rating: 'HIGH', risk_score: 88, coverage_score: 40, required: 'Retain for 5 years', current: 'Retain for 3 years', impact: 'Passenger Data Policy', observation: 'Policy retains records for 3 years; the regulation requires 5.', recommendation: 'Raise retention to 5 years in PDP-2.0 s.5.3 and CTRL-001.', confidence_score: 0.95, owner_function: 'Data Governance' },
   { id: 2, obligation_id: 102, clause_ref: '4.5', obligation_text: 'Report API transmission failures to DGCA within 24 hours', gap_type: 'Missing Procedure', risk_rating: 'HIGH', risk_score: 81, coverage_score: 55, required: 'Report to regulator within 24 hours', current: 'Internal reporting only, 72 hours', impact: 'Cyber Security Policy', observation: 'Incident reporting covers internal escalation only, with no regulator deadline.', recommendation: 'Add a 24-hour regulator notification step to the API incident SOP.', confidence_score: 0.91, owner_function: 'Flight Operations' },
@@ -159,11 +159,11 @@ export const auditEvents = [
   { id: 2, time: '09:12', type: 'Regulation', event: 'Obligations extracted', actor: 'Extraction Agent', doc: 'DGCA-CAR-SEC5-X', detail: '5 obligations extracted, 0 dropped for low confidence.' },
   { id: 3, time: '09:14', type: 'Gap', event: 'Gap identified', actor: 'Gap Agent', doc: 'DGCA-CAR-SEC5-X', detail: 'Retention mismatch (3 years vs 5 years), severity HIGH.' },
   { id: 4, time: '09:15', type: 'Policy', event: 'Draft generated', actor: 'Draft Agent', doc: 'PDP-2.0', detail: 'Draft D-07 created for Passenger Data Policy s.5.3.' },
-  { id: 5, time: '09:20', type: 'Approval', event: 'Approved', actor: 'Compliance Officer (demo)', doc: 'PDP-2.0', detail: 'Approved with comment: align CTRL-001 with the same change.' },
+  { id: 5, time: '09:20', type: 'Approval', event: 'Approved', actor: 'Compliance Officer', doc: 'PDP-2.0', detail: 'Approved with comment: align CTRL-001 with the same change.' },
   { id: 6, time: '09:21', type: 'Knowledge', event: 'Version 2 published', actor: 'Knowledge Base Agent', doc: 'PDP-2.0', detail: 'V2.1 published, effective 01-Jan-2027.' },
 ];
 
-// Repository health and self-healing demo
+// Repository health and self-healing example
 export const repoHealth = {
   available: 143,
   missing: 1,
@@ -190,15 +190,15 @@ export const sources = [
 ];
 
 export const users = [
-  { name: 'Compliance Officer (demo)', role: 'Approver' },
-  { name: 'Legal Lead (demo)', role: 'Reviewer' },
-  { name: 'InfoSec Analyst (demo)', role: 'Editor' },
-  { name: 'Data Governance Lead (demo)', role: 'Policy owner' },
-  { name: 'Internal Auditor (demo)', role: 'Read only' },
-  { name: 'Executive (demo)', role: 'Viewer' },
+  { name: 'Compliance Officer', role: 'Approver' },
+  { name: 'Legal Lead', role: 'Reviewer' },
+  { name: 'InfoSec Analyst', role: 'Editor' },
+  { name: 'Data Governance Lead', role: 'Policy owner' },
+  { name: 'Internal Auditor', role: 'Read only' },
+  { name: 'Executive', role: 'Viewer' },
 ];
 
-export const demoWorkflow = [
+export const workflowExample = [
   'New DGCA circular',
   '5 obligations',
   '3 impacted policies',
@@ -208,7 +208,7 @@ export const demoWorkflow = [
   'Published',
 ];
 
-// Copilot (grounded answers with citations, dummy)
+// Copilot (grounded answers with citations, example)
 export const copilotSuggestions = [
   'Which policies are impacted by the latest DGCA retention requirements?',
   'Show all open high-risk compliance gaps.',

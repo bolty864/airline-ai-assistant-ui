@@ -1,6 +1,8 @@
-# C.A.R.E Agent Usage Guide
+# C.A.R.E Agent Usage and User Workflow Guide
 
-This guide explains when to use each agent, what it needs, and what it produces. The agents support a controlled compliance workflow; their results are evidence for the compliance team, not a substitute for legal review.
+This guide explains how to use the live C.A.R.E interface to turn a regulatory document into reviewed, versioned company knowledge that the Copilot can answer from. It also describes each agent's purpose, inputs and outputs. AI results support the compliance team; they are not a substitute for legal review.
+
+Live application: [C.A.R.E](https://care.centralindia.cloudapp.azure.com/).
 
 ## Workflow at a glance
 
@@ -10,6 +12,76 @@ Regulatory source -> obligations -> policy/control mapping -> gap assessment
 
 Personal-data discovery and repository health are separate, explicitly triggered checks.
 ```
+
+## User steps to produce an approved Copilot answer
+
+### Before starting
+
+1. Use a regulatory source and company policy content that your organization is authorized to process.
+2. Confirm that the company policy, SOP, control and system repository is indexed. The live Knowledge Hub displays these resources and version history; ask the platform administrator to add or index missing company-approved material.
+3. Use a text-readable PDF, DOCX or HTML file. A scanned PDF may need OCR before upload.
+4. Treat reviewer names shown in the UI as identifiers, not authentication. An authorized human must perform each review.
+
+### 1. Register and analyze a regulation
+
+Open **Regulatory workflow** and choose one of the two workflows:
+
+- **Upload a new document:** choose a PDF, DOCX or HTML file, enter its regulator, optionally add a title, then select **Upload and run**. The workflow stores the document and runs obligation extraction, policy mapping and gap analysis in sequence. Keep the original file: a manually uploaded file has no official regulator URL for automatic restoration.
+- **Run the live workflow:** select **Run live workflow** to use an official CERT-In document and the company policy repository. This workflow checks the company knowledge-base document, finds or attempts to crawl an official CERT-In document, indexes the company repository, then extracts obligations, maps them, and assesses gaps. If a valid mapped gap is found, it can also create a policy draft and submit it for review.
+
+The upload workflow stops after gap analysis. It does **not** automatically draft, approve or publish a policy. Policy drafting and publication are separate steps below.
+
+### 2. Verify the analysis
+
+1. In **Regulations repository**, confirm the source document, regulator, version and processing status.
+2. In **Obligations**, inspect each extracted requirement and its source clause/citation. Confirm that the quoted evidence actually supports the obligation.
+3. In **Policy mapping**, check the policy, system and control associated with each obligation. An empty mapping or `UNMAPPED` result means the system found no matching indexed internal asset; it is not proof that no control exists.
+4. In **Gap analysis**, compare the required state with the current policy/control evidence and review the coverage, risk, observation and recommendation.
+
+If there is no gap, no policy draft is needed. If the obligation is unmapped, add or index relevant company-approved policy/control evidence and rerun mapping before drafting, unless the draft screen explicitly offers a new-section option for the selected company policy.
+
+### 3. Create or import a policy version
+
+Open **AI policy drafts**:
+
+- To put an indexed company policy into the governance workflow, choose it under **Import an indexed company policy into Copilot knowledge**, set its effective date and select **Import policy for review**.
+- To propose a change arising from a regulatory finding, choose the obligation and assessed gap under **Draft an update from a regulatory gap**. Review the obligation and gap text, select the mapped company policy (or select a company policy for a proposed new section when offered), choose the effective date, and generate the draft.
+
+Review the generated content, rationale, source references and action plan. A generated draft is not official company policy and is not yet available to the Copilot. The workflow normally queues the first compliance review automatically. If submission did not complete, use the page's **Submit for compliance review** action.
+
+### 4. Complete the first human review
+
+1. Open **Approvals** and locate the pending policy/knowledge review.
+2. Open **View submission** and inspect the draft, its citations and the affected policy content.
+3. Select **Start review** if the item is still pending.
+4. Enter review remarks, then choose **Approve**, **Request changes** or **Reject**. Approval remarks must contain at least five characters.
+
+For a policy-draft update, the first approval creates an editable company knowledge-base draft and a second review. The first approval alone does not publish the change.
+
+### 5. Review and approve the company knowledge-base draft
+
+1. In **Approvals**, open the new company knowledge-base review. Confirm it is a separate review and use a different reviewer identity from the first approver.
+2. Inspect the staged DOCX and proposed policy section. Download the staged DOCX if needed; edit the available draft fields and effective date where required.
+3. Start the review, enter remarks, and approve or request changes/reject.
+4. After the second approval, the new version is scheduled for its effective date. At that date the new version becomes current and the previous document is retained in version history/archive. Do not treat a scheduled version as effective early.
+
+For an imported knowledge version, the page may instead show **Publish approved version to Copilot knowledge** after approval. Use that action when it is offered, then confirm the resulting status is published or scheduled.
+
+### 6. Confirm the published result
+
+1. Open **Policies, SOPs & controls** (Knowledge Hub).
+2. Check **Company policy DOCX** and **Version history** for the new version, status and effective date.
+3. Confirm the version is published and effective before using it as current guidance.
+4. Open **AI copilot chat** and ask a specific question answerable from that policy. Check the answer's citations and source/version. The Copilot is intended to answer from approved, published knowledge; drafts and unapproved versions are not evidence.
+
+**Required outcome:** a traceable regulatory document and obligations, reviewed mappings and gap assessment, a policy version approved by the required reviewers, a published/effective company knowledge version, and a Copilot response citing eligible evidence. Keep the audit trail as the record of the workflow.
+
+### Optional operations checks
+
+- **Personal data discovery:** select only authorized, backend-configured sources; choose a bounded sample size (1–5,000 rows), confirm the environment is disposable or approved, then run the scan. Results describe field metadata, classifications and counts rather than returning sampled values. This is not part of the regulatory-to-policy workflow.
+- **Repository health:** use only when authorized for the connected environment. The integrity scan may re-index content or rebuild published knowledge embeddings. The watchdog restore test removes a stored development file copy before restoring it; do not run it against production data without explicit authorization.
+
+**Live environment note (30 November 2026):** the Personal Data Discovery page's report and dashboard requests were blocked by the browser's CORS policy between the UI and API hosts during inspection. If that continues, ask the platform administrator to correct the API CORS configuration; it is not a user-side workflow step.
 
 ## Agents 1–10
 

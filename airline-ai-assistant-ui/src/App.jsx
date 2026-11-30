@@ -15,7 +15,7 @@ import Knowledge from './pages/Knowledge.jsx';
 import AuditTrail from './pages/AuditTrail.jsx';
 import RepositoryHealth from './pages/RepositoryHealth.jsx';
 import Settings from './pages/Settings.jsx';
-import DemoCockpit from './pages/DemoCockpit.jsx';
+import RegulatoryWorkflow from './pages/RegulatoryWorkflow.jsx';
 
 export default function App() {
   return (
@@ -37,7 +37,8 @@ export default function App() {
         <Route path="/data-discovery" element={<DataDiscovery />} />
         <Route path="/copilot" element={<CopilotPanel fullPage />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/demo" element={<DemoCockpit />} />
+        <Route path="/workflow" element={<RegulatoryWorkflow />} />
+        <Route path="/demo" element={<Navigate to="/workflow" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

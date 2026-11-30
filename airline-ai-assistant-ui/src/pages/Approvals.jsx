@@ -1,19 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardActions, CardContent, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import { PageHeader, StatusChip, LoadState, EmptyState } from '../components/common.jsx';
+import { PageHeader, StatusChip, LoadState, EmptyState, displayDocumentTitle } from '../components/common.jsx';
 import { useWorkspace, pendingAssets } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
-const OFFICER = { name: 'demo-compliance-officer', role: 'COMPLIANCE_OFFICER' };
-const ANALYST = { name: 'demo-policy-analyst', role: 'ANALYST' };
+const OFFICER = { name: 'compliance-officer', role: 'COMPLIANCE_OFFICER' };
+const ANALYST = { name: 'policy-analyst', role: 'ANALYST' };
+
+function displayIdentity(identity) {
+  if (typeof identity !== 'string' || !identity) return '—';
+  return identity
+    .replace(/^demo[-_]/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function canonicalIdentity(identity) {
+  return typeof identity === 'string'
+    ? identity.replace(/^demo[-_]/i, '').trim().toLowerCase().replace(/[-_\s]+/g, ' ')
+    : '';
+}
 
 function companyKbWorkflow(detail) {
   return detail?.snapshot?.content?.workflow ?? {};
 }
 
 function defaultSecondReviewer(workflow, review) {
-  if (review?.assigned_reviewer) return review.assigned_reviewer;
-  return workflow.first_approved_by === OFFICER.name
+  if (review?.assigned_reviewer) return review.assigned_reviewer.replace(/^demo[-_]/i, '');
+  return canonicalIdentity(workflow.first_approved_by) === canonicalIdentity(OFFICER.name)
     ? `${OFFICER.name}-2`
     : OFFICER.name;
 }
@@ -122,7 +136,7 @@ export default function Approvals() {
       const reviewerName = isFinalKbReview
         ? (reviewerIds[review.id] ?? defaultSecondReviewer(workflow, detail?.review))
         : OFFICER.name;
-      if (isFinalKbReview && reviewerName === workflow.first_approved_by) {
+      if (isFinalKbReview && canonicalIdentity(reviewerName) === canonicalIdentity(workflow.first_approved_by)) {
         setMessage({ severity: 'warning', text: 'Choose a different reviewer from the first approver before continuing.' });
         return;
       }
@@ -207,17 +221,17 @@ export default function Approvals() {
 
   return (
     <>
-      <PageHeader eyebrow="Remediation" title="Compliance review & approval" subtitle="Review Agent 6 submissions and Agent 3 proposed mappings" />
+      <PageHeader eyebrow="Remediation" title="Compliance review & approval" subtitle="Review pending submissions and policy-mapping proposals" />
 
       {message && <Alert severity={message.severity} sx={{ mb: 2 }} onClose={() => setMessage(null)}>{message.text}</Alert>}
-      {reviewError && <Alert severity="error" sx={{ mb: 2 }}>Could not load Agent 6 reviews: {reviewError}</Alert>}
+      {reviewError && <Alert severity="error" sx={{ mb: 2 }}>Could not load compliance reviews: {reviewError}</Alert>}
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
         <Stack spacing={3}>
           <Box>
-            <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>Agent 6 review queue</Typography>
+            <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>Compliance review queue</Typography>
             {reviews.length === 0 ? (
-              <Card><EmptyState text="No pending Agent 6 reviews. Import a policy or submit an artifact from AI policy drafts." /></Card>
+              <Card><EmptyState text="No pending reviews. Import a policy or submit an artifact from AI policy drafts." /></Card>
             ) : (
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
                 {reviews.map((review) => {
@@ -231,12 +245,12 @@ export default function Approvals() {
                     <Card key={review.id}>
                       <CardContent>
                         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
-                          <Typography variant="subtitle1" fontWeight={700}>{review.title ?? `${review.entity_type} ${review.entity_id}`}</Typography>
+                          <Typography variant="subtitle1" fontWeight={700}>{displayDocumentTitle(review.title ?? `${review.entity_type} ${review.entity_id}`)}</Typography>
                           <StatusChip value={review.review_status} />
                         </Stack>
                         <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
                           <Typography variant="caption" color="text.secondary">Type: <b>{review.entity_type}</b></Typography>
-                          <Typography variant="caption" color="text.secondary">Submitted by: <b>{review.submitted_by}</b></Typography>
+                          <Typography variant="caption" color="text.secondary">Submitted by: <b>{displayIdentity(review.submitted_by)}</b></Typography>
                           <Typography variant="caption" color="text.secondary">Priority: <b>{review.priority}</b></Typography>
                           <Typography variant="caption" color="text.secondary">Due: <b>{review.due_at ? new Date(review.due_at).toLocaleDateString() : '—'}</b></Typography>
                         </Stack>
@@ -273,14 +287,14 @@ export default function Approvals() {
                             <Stack spacing={1.5} sx={{ mb: 2 }}>
                               <Alert severity="info">
                                 This is an editable company KB draft. The existing approved document stays unchanged until this independent review is approved and its effective date arrives.
-                                First approver: <b>{workflow.first_approved_by}</b>.
+                                First approver: <b>{displayIdentity(workflow.first_approved_by)}</b>.
                               </Alert>
                               <TextField
                                 label="Second reviewer identity"
                                 value={reviewerIds[review.id] ?? defaultSecondReviewer(workflow, detail.review)}
                                 onChange={(event) => setReviewerIds((current) => ({ ...current, [review.id]: event.target.value }))}
                                 disabled={review.review_status === 'UNDER_REVIEW'}
-                                helperText="Use a reviewer identity different from the first approver. Demo identities are not authentication."
+                                helperText="Use a reviewer identity different from the first approver. These identifiers do not authenticate users."
                                 fullWidth
                               />
                               <Button

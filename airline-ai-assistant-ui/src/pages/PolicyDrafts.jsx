@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { PageHeader, Panel, LoadState, EmptyState, StatusChip } from '../components/common.jsx';
+import { PageHeader, Panel, LoadState, EmptyState, StatusChip, displayDocumentTitle } from '../components/common.jsx';
 import { useWorkspace } from '../data/WorkspaceContext.jsx';
 import { api } from '../services/api.js';
 
-const ANALYST = { name: 'demo-analyst', role: 'ANALYST' };
-const OFFICER = { name: 'demo-compliance-officer', role: 'COMPLIANCE_OFFICER' };
+const ANALYST = { name: 'compliance-analyst', role: 'ANALYST' };
+const OFFICER = { name: 'compliance-officer', role: 'COMPLIANCE_OFFICER' };
 
 function isGap(gap) {
   const type = (gap?.gap_type ?? '').trim().toLowerCase();
@@ -41,7 +41,7 @@ export default function PolicyDrafts() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
-  const newSectionPolicies = useMemo(
+  const companyPolicies = useMemo(
     () => policies.filter((policy) => !/demo only/i.test(policy.title ?? '')),
     [policies],
   );
@@ -51,7 +51,8 @@ export default function PolicyDrafts() {
     api.governancePolicies().then((items) => {
       if (active) {
         setPolicies(items);
-        setImportPolicyCode((current) => current || items[0]?.doc_code || '');
+        const firstCompanyPolicy = items.find((policy) => !/demo only/i.test(policy.title ?? ''));
+        setImportPolicyCode((current) => current || firstCompanyPolicy?.doc_code || '');
       }
     }).catch((error) => {
       if (active) setPolicyError(error.message);
@@ -65,9 +66,9 @@ export default function PolicyDrafts() {
     const impact = ws.impacts.find((item) => item.doc_code === obligation.doc_code
       && item.obligation_id === obligation.id);
     const mappedPolicies = (impact?.policies ?? []).filter((policy) => getPolicyDocCode(policy));
-    if (!document || !gap || (mappedPolicies.length === 0 && newSectionPolicies.length === 0)) return [];
+    if (!document || !gap || (mappedPolicies.length === 0 && companyPolicies.length === 0)) return [];
     return [{ obligation, document, gap, impact, mappedPolicies }];
-  }), [ws.obligations, ws.documents, ws.gaps, ws.impacts, newSectionPolicies]);
+  }), [ws.obligations, ws.documents, ws.gaps, ws.impacts, companyPolicies]);
 
   const selected = draftableObligations.find(
     (item) => `${item.document.id}:${item.obligation.id}` === obligationKey,
@@ -87,7 +88,7 @@ export default function PolicyDrafts() {
     resetReview();
     try {
       const selectedPolicy = draftPolicyCode
-        || (creatingNewSection ? newSectionPolicies[0]?.doc_code : getPolicyDocCode(selected.mappedPolicies[0]));
+        || (creatingNewSection ? companyPolicies[0]?.doc_code : getPolicyDocCode(selected.mappedPolicies[0]));
       const result = await api.generatePolicyDraft(selected.document.id, {
         obligation_id: selected.obligation.id,
         effective_date: effectiveDate,
@@ -99,18 +100,18 @@ export default function PolicyDrafts() {
         const reviewResult = await api.createReview({
           entity_type: 'KNOWLEDGE_VERSION',
           entity_id: result.version_id,
-          notes: `Review Agent 5 policy draft ${result.version} for ${result.policy_doc_code}.`,
+          notes: `Review policy draft ${result.version} for ${result.policy_doc_code}.`,
         }, ANALYST);
         setReview(reviewResult);
         setReviewStatus(reviewResult.review_status);
         setMessage({
           severity: 'success',
-          text: `Draft ${result.version} was created and queued for Agent 6 review (${reviewResult.review_status}).`,
+          text: `Draft ${result.version} was created and queued for compliance review (${reviewResult.review_status}).`,
         });
       } catch (error) {
         setMessage({
           severity: 'warning',
-          text: `Draft ${result.version} was created, but review submission failed: ${error.message}. Submit it to Agent 6 from this page.`,
+          text: `Draft ${result.version} was created, but review submission failed: ${error.message}. Submit it for compliance review from this page.`,
         });
       }
     } catch (error) {
@@ -157,7 +158,7 @@ export default function PolicyDrafts() {
       setReviewStatus(reviewResult.review_status);
       setMessage({
         severity: 'success',
-        text: `Policy version ${result.version.version_number} is queued for Agent 6 review (${reviewResult.review_status}).`,
+        text: `Policy version ${result.version.version_number} is queued for compliance review (${reviewResult.review_status}).`,
       });
     } catch (error) {
       setMessage({
@@ -218,7 +219,7 @@ export default function PolicyDrafts() {
         severity: 'success',
         text: result.automation_action === 'COMPANY_KB_DRAFT_QUEUED'
           ? `First approval recorded. Editable company KB version ${result.next_version_id} is awaiting a second reviewer in Approvals.`
-          : 'Agent 6 approval recorded.',
+          : 'Compliance review approval recorded.',
       });
     } catch (error) {
       setMessage({ severity: 'error', text: error.message });
@@ -241,7 +242,7 @@ export default function PolicyDrafts() {
       setMessage({
         severity: published.version_status === 'PUBLISHED' ? 'success' : 'info',
         text: published.version_status === 'PUBLISHED'
-          ? 'Published. The approved knowledge-base DOCX was replaced and Agent 3 was asked to re-index it.'
+          ? 'Published. The approved knowledge-base DOCX was replaced and re-indexing was queued.'
           : 'Approved and scheduled. The approved knowledge-base DOCX will be replaced on its effective date.',
       });
     } catch (error) {
@@ -260,7 +261,7 @@ export default function PolicyDrafts() {
       />
 
       <Alert severity="warning" sx={{ mb: 2 }}>
-        Demo reviewer identities are placeholders, not authentication. Published knowledge is made available to Copilot;
+        Reviewer identities are placeholders and are not authenticated. Published knowledge is made available to Copilot;
         only import company-approved content in production.
       </Alert>
       {message && <Alert severity={message.severity} sx={{ mb: 2 }}>{message.text}</Alert>}
@@ -270,14 +271,14 @@ export default function PolicyDrafts() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mb: 2 }}>
           <Panel title="Import an indexed company policy into Copilot knowledge">
             <Stack spacing={2}>
-              {policies.length === 0 ? (
-                <EmptyState text="No active policy indexed. Add a policy under ENTERPRISE_LOCAL_PATH/policies and run Agent 3 repository ingest." />
+              {companyPolicies.length === 0 ? (
+                <EmptyState text="No company-approved policy is available for import. Add one to the enterprise repository and refresh the indexed knowledge." />
               ) : (
                 <>
                   <TextField select label="Indexed policy" value={importPolicyCode} onChange={(event) => setImportPolicyCode(event.target.value)} fullWidth>
-                    {policies.map((policy) => (
+                    {companyPolicies.map((policy) => (
                       <MenuItem key={policy.doc_code} value={policy.doc_code}>
-                        {policy.title} ({policy.version_tag ?? 'unversioned'} · {policy.section_count} sections)
+                        {displayDocumentTitle(policy.title)} ({policy.version_tag ?? 'unversioned'} · {policy.section_count} sections)
                       </MenuItem>
                     ))}
                   </TextField>
@@ -299,7 +300,7 @@ export default function PolicyDrafts() {
           <Panel title="Draft an update from a regulatory gap">
             <Stack spacing={2}>
               {draftableObligations.length === 0 ? (
-                <EmptyState text="No mapped obligations with an assessed gap yet. Run Agents 1–4 first." />
+                <EmptyState text="No mapped obligations with an assessed gap yet. Run regulatory monitoring, obligation extraction, policy mapping, and gap analysis first." />
               ) : (
                 <>
                   <TextField
@@ -333,12 +334,12 @@ export default function PolicyDrafts() {
                           <TextField
                             select
                             label="Company policy for the new section"
-                            value={draftPolicyCode || newSectionPolicies[0]?.doc_code || ''}
+                            value={draftPolicyCode || companyPolicies[0]?.doc_code || ''}
                             onChange={(event) => setDraftPolicyCode(event.target.value)}
                             fullWidth
                           >
-                            {newSectionPolicies.map((policy) => (
-                              <MenuItem key={policy.doc_code} value={policy.doc_code}>{policy.title}</MenuItem>
+                            {companyPolicies.map((policy) => (
+                              <MenuItem key={policy.doc_code} value={policy.doc_code}>{displayDocumentTitle(policy.title)}</MenuItem>
                             ))}
                           </TextField>
                         </>
@@ -357,7 +358,7 @@ export default function PolicyDrafts() {
                       )}
                       <Button
                         variant="contained"
-                        disabled={busy || !effectiveDate || (creatingNewSection && !draftPolicyCode && !newSectionPolicies[0])}
+                        disabled={busy || !effectiveDate || (creatingNewSection && !draftPolicyCode && !companyPolicies[0])}
                         onClick={generateDraft}
                       >
                         {creatingNewSection ? 'Generate new policy section draft' : 'Generate policy / SOP / control draft'}
@@ -375,7 +376,7 @@ export default function PolicyDrafts() {
             <CardContent>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems="flex-start" spacing={1}>
                 <Box>
-                  <Typography variant="h6" fontWeight={700}>{artifact.policy_title}</Typography>
+                  <Typography variant="h6" fontWeight={700}>{displayDocumentTitle(artifact.policy_title)}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {artifact.policy_doc_code} · {artifact.version} · effective {artifact.effective_date}
                   </Typography>
@@ -427,7 +428,7 @@ export default function PolicyDrafts() {
               <Divider sx={{ my: 2 }} />
               {artifact.content.knowledge_base_document && (
                 <Alert severity="info" sx={{ mb: 2 }}>
-                  The approved company DOCX remains unchanged until Agent 7 publishes this reviewed draft.
+                  The approved company DOCX remains unchanged until knowledge publishing releases this reviewed draft.
                   <Button
                     component="a"
                     href={api.knowledgeBaseDraftDownloadUrl(artifact.version_id)}
@@ -439,7 +440,7 @@ export default function PolicyDrafts() {
                 </Alert>
               )}
               {!review ? (
-                <Button variant="outlined" disabled={busy} onClick={submitForReview}>Submit to Agent 6 review</Button>
+                <Button variant="outlined" disabled={busy} onClick={submitForReview}>Submit for compliance review</Button>
               ) : (
                 <Stack spacing={1.5}>
                   <Typography variant="body2">
@@ -465,7 +466,7 @@ export default function PolicyDrafts() {
                   )}
                   {reviewStatus === 'APPROVED' && artifact?.content?.workflow?.stage !== 'AGENT5_POLICY_DRAFT' && (
                     <Button variant="contained" disabled={busy} onClick={publishApproved}>
-                      Publish approved version to Agent 8
+                      Publish approved version to Copilot knowledge
                     </Button>
                   )}
                 </Stack>

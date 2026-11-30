@@ -72,7 +72,7 @@ export default function PolicyMapping() {
 
       <LoadState loading={ws.loading} error={ws.error} onRetry={ws.reload}>
         {impacts.length === 0 ? (
-          <Card><EmptyState text="No mapped obligations yet. Run mapping from the Agent 3 pipeline." /></Card>
+          <Card><EmptyState text="No mapped obligations yet. Run the policy-mapping workflow." /></Card>
         ) : (
           <>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" mb={2}>

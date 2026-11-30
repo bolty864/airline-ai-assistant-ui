@@ -47,7 +47,7 @@ async function request(path, { method = 'GET', body, headers } = {}) {
   return data;
 }
 
-const DEFAULT_ACTOR = { name: 'demo-analyst', role: 'ANALYST' };
+const DEFAULT_ACTOR = { name: 'compliance-analyst', role: 'ANALYST' };
 
 function actorHeaders(actor) {
   const a = { ...DEFAULT_ACTOR, ...actor };
@@ -100,7 +100,7 @@ export const api = {
   remediationTasksFiltered: (documentId, filters = {}) =>
     request(`/api/remediation-tasks/${documentId}${query({ ...filters })}`),
 
-  // Agent 6 - human review workflow (X-Actor headers identify the reviewer)
+  // Compliance review workflow (X-Actor headers identify the reviewer)
   createReview: (payload, actor) => request('/api/reviews/create', { method: 'POST', body: payload, headers: actorHeaders(actor) }),
   createBulkReviews: (payload, actor) => request('/api/reviews/create-bulk', { method: 'POST', body: payload, headers: actorHeaders(actor) }),
   pendingReviews: (filters = {}) => request(`/api/reviews/pending${query(filters)}`),
@@ -127,7 +127,7 @@ export const api = {
   reviewAudit: (reviewId) => request(`/api/reviews/${reviewId}/audit`),
   verifyReviewAudit: (reviewId) => request(`/api/reviews/${reviewId}/audit/verify`),
 
-  // Agent 7 - knowledge governance
+  // Knowledge governance
   governanceSearch: (q, entityType, limit = 20) => request(`/api/governance/search${query({ q, entity_type: entityType, limit })}`),
   governancePolicies: () => request('/api/governance/policies'),
   knowledgeBaseDocument: () => request('/api/governance/knowledge-base/document'),
@@ -147,18 +147,18 @@ export const api = {
   publishGovernanceVersion: (versionId, publishedBy, remarks) =>
     request('/api/governance/publish', { method: 'POST', body: { version_id: versionId, published_by: publishedBy, remarks: remarks ?? null } }),
 
-  // Agent 8 - compliance copilot
+  // Compliance copilot
   copilotChat: (question) => request('/api/copilot/chat', { method: 'POST', body: { question } }),
   copilotSearch: (searchQuery, entityType, limit = 10) =>
     request('/api/copilot/search', { method: 'POST', body: { query: searchQuery, entity_type: entityType ?? null, limit } }),
 
-  // Agent 10 - repository self-healing
+  // Repository self-healing
   selfHealingStatus: (filters = {}) => request(`/api/self-healing/status${query(filters)}`),
   selfHealingScan: () => request('/api/self-healing/scan', { method: 'POST' }),
   recoveryHistory: (documentId, limit = 100) => request(`/api/self-healing/recovery-history${query({ document_id: documentId, limit })}`),
   restoreDocument: (documentId) => request(`/api/self-healing/restore/${documentId}`, { method: 'POST' }),
 
-  // Agent 9 - personal data discovery
+  // Personal data discovery
   dataDiscoveryScan: (sources, sampleRows = 100) =>
     request('/api/data-discovery/scan', { method: 'POST', body: { sources, sample_rows: sampleRows } }),
   dataDiscoveryReports: (limit = 100) => request(`/api/data-discovery/reports${query({ limit })}`),
