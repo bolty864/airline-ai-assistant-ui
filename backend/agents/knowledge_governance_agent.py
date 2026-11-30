@@ -38,14 +38,15 @@ class KnowledgeGovernanceAgent:
         versions = VersionRepository(session)
         history = PublicationRepository(session)
         archives = ArchiveRepository(session)
-        self.versions = VersionService(session, versions)
+        self.versions = versions
+        self.version_service = VersionService(session, versions)
         self.publication = PublicationService(session, versions, history, settings)
         self.archive_service = ArchiveService(session, versions, archives, history, settings)
         self.search_service = SearchService(session, settings)
 
     async def create_version(self, **kwargs) -> KnowledgeVersion:
         try:
-            version = await self.versions.create(**kwargs)
+            version = await self.version_service.create(**kwargs)
             await self.session.commit()
             return version
         except Exception:

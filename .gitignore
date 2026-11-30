@@ -2,3 +2,4 @@ airline-ai-assistant-ui/node_modules/
 airline-ai-assistant-ui/dist/
 .env
 backend/.env.example
+backend/regulatory-docs/

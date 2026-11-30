@@ -41,6 +41,11 @@ export default function PolicyDrafts() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
+  const newSectionPolicies = useMemo(
+    () => policies.filter((policy) => !/demo only/i.test(policy.title ?? '')),
+    [policies],
+  );
+
   useEffect(() => {
     let active = true;
     api.governancePolicies().then((items) => {
@@ -60,13 +65,14 @@ export default function PolicyDrafts() {
     const impact = ws.impacts.find((item) => item.doc_code === obligation.doc_code
       && item.obligation_id === obligation.id);
     const mappedPolicies = (impact?.policies ?? []).filter((policy) => getPolicyDocCode(policy));
-    if (!document || !gap || mappedPolicies.length === 0) return [];
+    if (!document || !gap || (mappedPolicies.length === 0 && newSectionPolicies.length === 0)) return [];
     return [{ obligation, document, gap, impact, mappedPolicies }];
-  }), [ws.obligations, ws.documents, ws.gaps, ws.impacts]);
+  }), [ws.obligations, ws.documents, ws.gaps, ws.impacts, newSectionPolicies]);
 
   const selected = draftableObligations.find(
     (item) => `${item.document.id}:${item.obligation.id}` === obligationKey,
   ) ?? draftableObligations[0];
+  const creatingNewSection = Boolean(selected && selected.mappedPolicies.length === 0);
 
   const resetReview = () => {
     setReview(null);
@@ -80,14 +86,33 @@ export default function PolicyDrafts() {
     setMessage(null);
     resetReview();
     try {
-      const selectedPolicy = draftPolicyCode || getPolicyDocCode(selected.mappedPolicies[0]);
+      const selectedPolicy = draftPolicyCode
+        || (creatingNewSection ? newSectionPolicies[0]?.doc_code : getPolicyDocCode(selected.mappedPolicies[0]));
       const result = await api.generatePolicyDraft(selected.document.id, {
         obligation_id: selected.obligation.id,
         effective_date: effectiveDate,
         ...(selectedPolicy ? { policy_doc_code: selectedPolicy } : {}),
+        ...(creatingNewSection ? { new_policy_section: true } : {}),
       });
       setArtifact(result);
-      setMessage({ severity: 'success', text: `Draft ${result.version} was created and is not effective yet.` });
+      try {
+        const reviewResult = await api.createReview({
+          entity_type: 'KNOWLEDGE_VERSION',
+          entity_id: result.version_id,
+          notes: `Review Agent 5 policy draft ${result.version} for ${result.policy_doc_code}.`,
+        }, ANALYST);
+        setReview(reviewResult);
+        setReviewStatus(reviewResult.review_status);
+        setMessage({
+          severity: 'success',
+          text: `Draft ${result.version} was created and queued for Agent 6 review (${reviewResult.review_status}).`,
+        });
+      } catch (error) {
+        setMessage({
+          severity: 'warning',
+          text: `Draft ${result.version} was created, but review submission failed: ${error.message}. Submit it to Agent 6 from this page.`,
+        });
+      }
     } catch (error) {
       setMessage({ severity: 'error', text: error.message });
     } finally {
@@ -299,19 +324,43 @@ export default function PolicyDrafts() {
                       <Typography variant="caption" color="text.secondary">
                         Gap: {selected.gap.gap_type} · risk {selected.gap.risk_rating} · coverage {selected.gap.coverage_score}%
                       </Typography>
-                      <TextField
-                        select
-                        label="Mapped policy"
-                        value={draftPolicyCode || getPolicyDocCode(selected.mappedPolicies[0])}
-                        onChange={(event) => setDraftPolicyCode(event.target.value)}
-                        fullWidth
+                      {creatingNewSection ? (
+                        <>
+                          <Alert severity="info">
+                            No existing policy section is mapped to this obligation. This will propose a new section
+                            in the selected company policy and submit it for human review; it will not become effective.
+                          </Alert>
+                          <TextField
+                            select
+                            label="Company policy for the new section"
+                            value={draftPolicyCode || newSectionPolicies[0]?.doc_code || ''}
+                            onChange={(event) => setDraftPolicyCode(event.target.value)}
+                            fullWidth
+                          >
+                            {newSectionPolicies.map((policy) => (
+                              <MenuItem key={policy.doc_code} value={policy.doc_code}>{policy.title}</MenuItem>
+                            ))}
+                          </TextField>
+                        </>
+                      ) : (
+                        <TextField
+                          select
+                          label="Mapped policy"
+                          value={draftPolicyCode || getPolicyDocCode(selected.mappedPolicies[0])}
+                          onChange={(event) => setDraftPolicyCode(event.target.value)}
+                          fullWidth
+                        >
+                          {[...new Set(selected.mappedPolicies.map(getPolicyDocCode))].map((code) => (
+                            <MenuItem key={code} value={code}>{code}</MenuItem>
+                          ))}
+                        </TextField>
+                      )}
+                      <Button
+                        variant="contained"
+                        disabled={busy || !effectiveDate || (creatingNewSection && !draftPolicyCode && !newSectionPolicies[0])}
+                        onClick={generateDraft}
                       >
-                        {[...new Set(selected.mappedPolicies.map(getPolicyDocCode))].map((code) => (
-                          <MenuItem key={code} value={code}>{code}</MenuItem>
-                        ))}
-                      </TextField>
-                      <Button variant="contained" disabled={busy || !effectiveDate} onClick={generateDraft}>
-                        Generate policy / SOP / control draft
+                        {creatingNewSection ? 'Generate new policy section draft' : 'Generate policy / SOP / control draft'}
                       </Button>
                     </>
                   )}
@@ -335,6 +384,12 @@ export default function PolicyDrafts() {
               </Stack>
               <Divider sx={{ my: 2 }} />
               <Stack spacing={2}>
+                {artifact.content.new_policy_section && (
+                  <Alert severity="warning">
+                    This is a proposed new policy section, not an existing approved mapping. Verify the legal
+                    interpretation and wording during review.
+                  </Alert>
+                )}
                 {contentLines(artifact.content).map(([label, text]) => (
                   <Box key={label}>
                     <Typography variant="subtitle2" fontWeight={700}>{label}</Typography>

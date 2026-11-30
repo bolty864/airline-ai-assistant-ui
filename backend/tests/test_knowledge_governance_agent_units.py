@@ -173,3 +173,28 @@ def test_agent7_requires_the_second_stage_review_for_company_kb_publication():
             await agent.publish(version.id, "officer-2", "Trying to publish without final review")
 
     asyncio.run(run())
+
+
+def test_agent7_scheduler_uses_version_repository_for_due_publications():
+    async def run():
+        version = SimpleNamespace(id=7006)
+
+        class _ScheduledSession:
+            async def execute(self, _statement):
+                return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [version]))
+
+        agent = KnowledgeGovernanceAgent(_ScheduledSession(), Settings())
+        published = []
+
+        async def publish(version_id, published_by, remarks):
+            assert (version_id, published_by, remarks) == (
+                version.id, "SYSTEM", "Automatic effective-date publication",
+            )
+            published.append(version)
+            return version, "PUBLISHED"
+
+        agent.publish = publish
+        assert await agent.publish_due() == [version]
+        assert published == [version]
+
+    asyncio.run(run())

@@ -6708,6 +6708,11 @@
           ],
           "title": "Policy Doc Code"
         },
+        "new_policy_section": {
+          "type": "boolean",
+          "title": "New Policy Section",
+          "default": false
+        },
         "effective_date": {
           "type": "string",
           "format": "date",

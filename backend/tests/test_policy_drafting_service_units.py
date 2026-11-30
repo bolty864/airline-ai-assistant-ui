@@ -1,10 +1,13 @@
 import asyncio
 import json
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
-from agents.policy_drafting_agent import PolicyDraftingAgent
+from agents.policy_drafting_agent import PolicyDraftRequestError, PolicyDraftingAgent
+from models import ComplianceObligation, RegulatoryDocument
+from schemas.policy_drafting_schemas import PolicyDraftRequest
 from services.policy_drafting_service import PolicyDraftingService
 from settings import Settings
 
@@ -58,6 +61,94 @@ def test_policy_draft_validation_rejects_non_array_action_plan():
 def test_policy_draft_version_numbers_increment_minor_version():
     assert PolicyDraftingAgent._next_version(None) == "v1.0"
     assert PolicyDraftingAgent._next_version("v1.9") == "v1.10"
+
+
+def test_policy_drafting_accepts_unmapped_obligation_for_explicit_new_section():
+    async def run():
+        regulatory_document = SimpleNamespace(
+            id=5, title="Bharatiya Vayuyan Adhiniyam, 2024", regulator="MOCA", status="ACTIVE",
+        )
+        obligation = SimpleNamespace(
+            id=4,
+            document_id=5,
+            mapping_status="UNMAPPED",
+            clause_ref="18(4)",
+            obligation_text="The airline shall comply with any direction contained in a notification.",
+            citation="Every person shall comply with any direction contained in a notification.",
+            owner_function="Internal Audit",
+            severity="HIGH",
+        )
+        gap = SimpleNamespace(
+            gap_type="Missing Control",
+            risk_rating="CRITICAL",
+            coverage_score=0,
+            observation="No control is mapped.",
+            recommendation="Define a control and update policy.",
+        )
+        policy = SimpleNamespace(
+            id=1,
+            doc_code="CARE_POLICY",
+            title="CARE Enterprise Policy",
+            sha256_hash="policy-hash",
+        )
+
+        class _Session:
+            async def get(self, model, _identifier):
+                return {
+                    RegulatoryDocument: regulatory_document,
+                    ComplianceObligation: obligation,
+                }.get(model)
+
+            async def scalar(self, _statement):
+                self.scalar_calls += 1
+                return gap if self.scalar_calls == 1 else policy
+
+            async def execute(self, statement):
+                assert "ORDER BY enterprise_chunks.chunk_index" in str(statement)
+                return SimpleNamespace(all=lambda: [
+                    SimpleNamespace(section_ref="1", heading="Purpose and Scope"),
+                ])
+
+            scalar_calls = 0
+
+        session = _Session()
+        agent = PolicyDraftingAgent(session, Settings(), generator=None)
+        request = PolicyDraftRequest(
+            obligation_id=4,
+            policy_doc_code="CARE_POLICY",
+            new_policy_section=True,
+            effective_date=date.today(),
+        )
+
+        context = await agent._load_context(
+            5, request.obligation_id, request.policy_doc_code, request.new_policy_section,
+        )
+
+        assert context["new_policy_section"] is True
+        assert context["evidence"]["policy"]["new_section"] is True
+        assert context["evidence"]["policy"]["source_sha256"] == "policy-hash"
+        assert context["evidence"]["policy"]["existing_sections"] == [
+            {"section_ref": "1", "heading": "Purpose and Scope"},
+        ]
+        assert context["sources"][0]["sections"] == []
+
+    asyncio.run(run())
+
+
+def test_policy_drafting_still_requires_mapping_for_existing_section_updates():
+    async def run():
+        regulatory_document = SimpleNamespace(id=5, status="ACTIVE")
+        obligation = SimpleNamespace(id=4, document_id=5, mapping_status="UNMAPPED")
+
+        class _Session:
+            async def get(self, model, _identifier):
+                return {RegulatoryDocument: regulatory_document, ComplianceObligation: obligation}.get(model)
+
+        agent = PolicyDraftingAgent(_Session(), Settings(), generator=None)
+        with pytest.raises(PolicyDraftRequestError, match="Map the obligation to a policy"):
+            await agent._load_context(5, 4, "CARE_POLICY")
+
+    asyncio.run(run())
 
 
 def test_policy_drafting_service_uses_structured_response_and_returns_usage():

@@ -39,12 +39,16 @@ class PolicyDraftingAgent:
 
     async def generate(self, document_id: int, request: PolicyDraftRequest) -> dict:
         EffectiveDateService.validate(request.effective_date, request.expiry_date)
-        context = await self._load_context(document_id, request.obligation_id, request.policy_doc_code)
+        context = await self._load_context(
+            document_id, request.obligation_id, request.policy_doc_code, request.new_policy_section,
+        )
         await self.session.commit()
 
         draft = await self.generator.generate(context["evidence"])
 
-        current = await self._load_context(document_id, request.obligation_id, context["policy_doc_code"])
+        current = await self._load_context(
+            document_id, request.obligation_id, context["policy_doc_code"], request.new_policy_section,
+        )
         if current["fingerprint"] != context["fingerprint"]:
             raise PolicyDraftRequestError(
                 409, "source_changed", "The mapped policy or compliance finding changed while the draft was generated.",
@@ -66,6 +70,7 @@ class PolicyDraftingAgent:
             "policy_title": policy_document.title,
             "policy_doc_code": policy_document.doc_code,
             "policy_section": draft.policy_section,
+            "new_policy_section": context["new_policy_section"],
             "sop_update": draft.sop_update,
             "control_update": draft.control_update,
             "action_plan": draft.action_plan,
@@ -87,6 +92,7 @@ class PolicyDraftingAgent:
             "workflow": {
                 "stage": "AGENT5_POLICY_DRAFT",
                 "base_version_number": latest.version_number if latest else "legacy",
+                "new_policy_section": context["new_policy_section"],
             },
         }
         try:
@@ -146,14 +152,20 @@ class PolicyDraftingAgent:
             ],
         }
 
-    async def _load_context(self, document_id: int, obligation_id: int, policy_doc_code: str | None) -> dict:
+    async def _load_context(
+        self,
+        document_id: int,
+        obligation_id: int,
+        policy_doc_code: str | None,
+        new_policy_section: bool = False,
+    ) -> dict:
         regulatory_document = await self.session.get(RegulatoryDocument, document_id)
         obligation = await self.session.get(ComplianceObligation, obligation_id)
         if regulatory_document is None or obligation is None or obligation.document_id != document_id:
             raise PolicyDraftRequestError(404, "obligation_not_found", "The obligation is not part of this document.")
         if (regulatory_document.status or "").upper() in {"MISSING", "HEALING"}:
             raise PolicyDraftRequestError(409, "document_not_ready", "Restore the regulatory document before drafting.")
-        if obligation.mapping_status not in {"MAPPED", "NEEDS_REVIEW"}:
+        if not new_policy_section and obligation.mapping_status not in {"MAPPED", "NEEDS_REVIEW"}:
             raise PolicyDraftRequestError(409, "mapping_pending", "Map the obligation to a policy before drafting.")
 
         gap = await self.session.scalar(
@@ -164,37 +176,116 @@ class PolicyDraftingAgent:
         if (gap.gap_type or "").strip().casefold() in {"no gap", "compliant"}:
             raise PolicyDraftRequestError(409, "no_policy_change_needed", "The obligation has no identified policy gap.")
 
-        mappings = ObligationMapping
-        chunks = (
-            await self.session.execute(
-                select(mappings, EnterpriseChunk, EnterpriseDocument)
-                .join(EnterpriseChunk, EnterpriseChunk.id == mappings.target_id)
-                .join(EnterpriseDocument, EnterpriseDocument.id == EnterpriseChunk.document_id)
-                .where(
-                    mappings.obligation_id == obligation_id,
-                    mappings.target_type == "POLICY_SECTION",
-                    func.coalesce(mappings.review_status, "PROPOSED") != "REJECTED",
-                    mappings.link_type != "CONTEXTUAL",
+        if new_policy_section:
+            if not policy_doc_code:
+                raise PolicyDraftRequestError(
+                    422, "policy_required", "Choose an active company policy for the new section.",
+                )
+            policy_document = await self.session.scalar(
+                select(EnterpriseDocument).where(
+                    EnterpriseDocument.doc_code == policy_doc_code,
+                    EnterpriseDocument.doc_type == "POLICY",
                     EnterpriseDocument.status == "ACTIVE",
                 )
-                .order_by(mappings.relevance_score.desc(), mappings.id)
             )
-        ).all()
-        if not chunks:
-            raise PolicyDraftRequestError(409, "policy_mapping_missing", "No active mapped policy section is available.")
-
-        policy_codes = list(dict.fromkeys(row[2].doc_code for row in chunks))
-        if policy_doc_code:
-            chunks = [row for row in chunks if row[2].doc_code == policy_doc_code]
+            if policy_document is None:
+                raise PolicyDraftRequestError(404, "policy_unavailable", "The selected active policy was not found.")
+            if policy_document.title.strip().casefold().startswith("demo only"):
+                raise PolicyDraftRequestError(
+                    422, "demo_policy_not_allowed", "Choose a company policy, not a demo-only policy.",
+                )
+            section_rows = (
+                await self.session.execute(
+                    select(EnterpriseChunk.section_ref, EnterpriseChunk.heading)
+                    .where(EnterpriseChunk.document_id == policy_document.id)
+                    .order_by(EnterpriseChunk.chunk_index)
+                )
+            ).all()
+            existing_sections = [
+                {"section_ref": row.section_ref, "heading": row.heading}
+                for row in section_rows
+                if row.section_ref or row.heading
+            ]
+            if not existing_sections:
+                raise PolicyDraftRequestError(409, "policy_sections_missing", "The selected policy has no indexed sections.")
+            policy_sections = []
+            mapping_ids = []
+            policy_evidence = {
+                "doc_code": policy_document.doc_code,
+                "title": policy_document.title,
+                "source_sha256": policy_document.sha256_hash,
+                "new_section": True,
+                "existing_sections": existing_sections,
+            }
+            sources = [{
+                "regulator": regulatory_document.regulator,
+                "document": regulatory_document.title,
+                "clause_ref": obligation.clause_ref,
+                "citation": obligation.citation,
+                "policy_doc_code": policy_document.doc_code,
+                "policy_title": policy_document.title,
+                "sections": [],
+                "new_section": True,
+            }]
+        else:
+            mappings = ObligationMapping
+            chunks = (
+                await self.session.execute(
+                    select(mappings, EnterpriseChunk, EnterpriseDocument)
+                    .join(EnterpriseChunk, EnterpriseChunk.id == mappings.target_id)
+                    .join(EnterpriseDocument, EnterpriseDocument.id == EnterpriseChunk.document_id)
+                    .where(
+                        mappings.obligation_id == obligation_id,
+                        mappings.target_type == "POLICY_SECTION",
+                        func.coalesce(mappings.review_status, "PROPOSED") != "REJECTED",
+                        mappings.link_type != "CONTEXTUAL",
+                        EnterpriseDocument.status == "ACTIVE",
+                    )
+                    .order_by(mappings.relevance_score.desc(), mappings.id)
+                )
+            ).all()
             if not chunks:
-                raise PolicyDraftRequestError(404, "policy_not_mapped", "The selected policy is not mapped to this obligation.")
-        elif len(policy_codes) > 1:
-            raise PolicyDraftRequestError(
-                409, "policy_selection_required", "Choose one of the mapped policy documents.", policy_codes,
-            )
+                raise PolicyDraftRequestError(409, "policy_mapping_missing", "No active mapped policy section is available.")
 
-        mapping, _, policy_document = chunks[0]
-        selected_chunks = [row for row in chunks if row[2].id == policy_document.id][:5]
+            policy_codes = list(dict.fromkeys(row[2].doc_code for row in chunks))
+            if policy_doc_code:
+                chunks = [row for row in chunks if row[2].doc_code == policy_doc_code]
+                if not chunks:
+                    raise PolicyDraftRequestError(
+                        404, "policy_not_mapped", "The selected policy is not mapped to this obligation.",
+                    )
+            elif len(policy_codes) > 1:
+                raise PolicyDraftRequestError(
+                    409, "policy_selection_required", "Choose one of the mapped policy documents.", policy_codes,
+                )
+
+            mapping, _, policy_document = chunks[0]
+            selected_chunks = [row for row in chunks if row[2].id == policy_document.id][:5]
+            policy_sections = [{
+                "section_ref": chunk.section_ref,
+                "heading": chunk.heading,
+                "current_text": chunk.content[:6000],
+                "mapped_provision": mapped.current_provision or "",
+                "relevance": float(mapped.relevance_score),
+            } for mapped, chunk, _ in selected_chunks]
+            mapping_ids = [item[0].id for item in selected_chunks]
+            policy_evidence = {
+                "doc_code": policy_document.doc_code,
+                "title": policy_document.title,
+                "sections": policy_sections,
+                "new_section": False,
+            }
+            sources = [{
+                "regulator": regulatory_document.regulator,
+                "document": regulatory_document.title,
+                "clause_ref": obligation.clause_ref,
+                "citation": obligation.citation,
+                "policy_doc_code": policy_document.doc_code,
+                "policy_title": policy_document.title,
+                "sections": [section["section_ref"] for section in policy_sections],
+                "mapping_id": mapping.id,
+            }]
+
         gap_evidence = {
             "gap_type": gap.gap_type,
             "risk_rating": gap.risk_rating,
@@ -202,13 +293,6 @@ class PolicyDraftingAgent:
             "observation": gap.observation or "",
             "recommendation": gap.recommendation or "",
         }
-        policy_sections = [{
-            "section_ref": chunk.section_ref,
-            "heading": chunk.heading,
-            "current_text": chunk.content[:6000],
-            "mapped_provision": mapped.current_provision or "",
-            "relevance": float(mapped.relevance_score),
-        } for mapped, chunk, _ in selected_chunks]
         evidence = {
             "regulator": regulatory_document.regulator,
             "regulatory_document": regulatory_document.title,
@@ -218,13 +302,13 @@ class PolicyDraftingAgent:
             "owner_function": obligation.owner_function,
             "severity": obligation.severity,
             "gap": gap_evidence,
-            "policy": {"doc_code": policy_document.doc_code, "title": policy_document.title,
-                       "sections": policy_sections},
+            "policy": policy_evidence,
         }
         canonical = json.dumps({
             "evidence": evidence,
-            "mapping_ids": [item[0].id for item in selected_chunks],
+            "mapping_ids": mapping_ids,
             "policy_id": policy_document.id,
+            "new_policy_section": new_policy_section,
         }, ensure_ascii=True, sort_keys=True, default=str)
         fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         return {
@@ -232,19 +316,11 @@ class PolicyDraftingAgent:
             "fingerprint": fingerprint,
             "policy_doc_code": policy_document.doc_code,
             "policy_id": policy_document.id,
+            "new_policy_section": new_policy_section,
             "obligation": obligation,
             "regulatory_document": regulatory_document,
             "gap": gap_evidence,
-            "sources": [{
-                "regulator": regulatory_document.regulator,
-                "document": regulatory_document.title,
-                "clause_ref": obligation.clause_ref,
-                "citation": obligation.citation,
-                "policy_doc_code": policy_document.doc_code,
-                "policy_title": policy_document.title,
-                "sections": [section["section_ref"] for section in policy_sections],
-                "mapping_id": mapping.id,
-            }],
+            "sources": sources,
         }
 
     @staticmethod

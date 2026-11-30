@@ -126,10 +126,10 @@ Assessments include `risk_rating`, `risk_score`, `coverage_score`, observation, 
 
 | Method and path | Request parameters | Response / behavior |
 |---|---|---|
-| `POST /api/policy-drafts/{document_id}` | JSON: `obligation_id`, required `effective_date`, optional mapped `policy_doc_code`, `expiry_date` | HTTP 201 policy/SOP/control draft stored as a `DRAFT` Agent 7 knowledge version; returns source citations and review/publish next steps |
+| `POST /api/policy-drafts/{document_id}` | JSON: `obligation_id`, required `effective_date`, optional `policy_doc_code`, `expiry_date`, and `new_policy_section` (default `false`) | HTTP 201 policy/SOP/control draft stored as a `DRAFT` Agent 7 knowledge version; returns source citations and review/publish next steps |
 
-Prerequisites: the obligation must belong to the document, be mapped to an active policy, and have a non-compliant Agent 4 gap. The draft endpoint invokes the configured Azure OpenAI deployment.
-Agent 5 also stages a DOCX copy of the company policy with the proposed amendment and citations under `knowledge-base/policies/drafts/`. Its first Agent 6 approval automatically creates an editable company KB version and a second review assigned to a different reviewer. The approved canonical DOCX remains unchanged until that second review is approved and the effective date arrives. The governance scheduler then archives the previous policy under `knowledge-base/policies/archive/`, promotes the approved draft, and asks Agent 3 to re-index it. An Agent 5 draft cannot be published directly through Agent 7.
+Prerequisites: the obligation must belong to the document and have a non-compliant Agent 4 gap. By default, it must also have a non-contextual mapping to an active policy section. Set `new_policy_section=true` and provide an active `policy_doc_code` to propose a new section when no existing section is mapped; the model receives the target policy's section headings, and the draft is explicitly marked as a new, unmapped proposal. The draft endpoint invokes the configured Azure OpenAI deployment.
+The Policy Drafts UI stages a DOCX under `knowledge-base/policies/drafts/` and automatically submits the Agent 5 version for its first Agent 6 review. The approval automatically creates an editable company KB version and a second review assigned to a different reviewer. The approved canonical DOCX remains unchanged until that second review is approved and the effective date arrives. The governance scheduler then archives the previous policy under `knowledge-base/policies/archive/`, promotes the approved draft, and asks Agent 3 to re-index it. An Agent 5 draft cannot be published directly through Agent 7.
 
 Example (replace IDs with values from the previous responses):
 
@@ -139,7 +139,15 @@ curl -X POST "http://localhost:8000/api/policy-drafts/123" \
   -d '{"obligation_id":456,"effective_date":"YYYY-MM-DD"}'
 ```
 
-Use the returned `version_id` to submit the Agent 5 draft for its first Agent 6 review. Approval automatically queues the second-stage company KB review:
+For an obligation with no existing policy-section mapping, explicitly choose a policy and request a new section:
+
+```bash
+curl -X POST "http://localhost:8000/api/policy-drafts/123" \
+  -H "Content-Type: application/json" \
+  -d '{"obligation_id":456,"policy_doc_code":"CARE_AIRLINES_ENTERPRISE_POLICY_KNOWLEDGE_BASE","new_policy_section":true,"effective_date":"YYYY-MM-DD"}'
+```
+
+For direct API clients, use the returned `version_id` to submit the Agent 5 draft for its first Agent 6 review. The Policy Drafts UI does this automatically. Approval queues the second-stage company KB review:
 
 ```bash
 curl -X POST "http://localhost:8000/api/reviews/create" \
@@ -219,7 +227,7 @@ For Agent 5 versions, Agent 7 rejects direct publication until the second-stage 
 2. Verify the backend can read it with `GET /api/governance/knowledge-base/document` and `GET /api/governance/knowledge-base/document/download`. The React app defaults to `http://localhost:8000`; run `npm run dev` from `airline-ai-assistant-ui/`. Set `VITE_API_BASE_URL` only when intentionally connecting to a different API. The Knowledge Hub's **Company policy DOCX** tab shows the extracted text/hash and offers the approved file download.
 3. Run `POST /api/mapping/ingest`. Confirm the response lists `CARE_AIRLINES_ENTERPRISE_POLICY_KNOWLEDGE_BASE` under `indexed` or `unchanged`. This indexes the blob document alongside the local control/system registers.
 4. To make the existing company policy available to Agent 8, open **Policy Drafts**, import the indexed CARE Airlines policy, submit its `version_id` for Agent 6 review, approve it, then publish it through Agent 7. Ask the Copilot a question answerable from that policy and verify its response cites the published version. Importing does not itself approve or publish the policy.
-5. Follow the Agent 1–4 test path to obtain a regulatory obligation mapped to a policy and a non-compliant gap. Generate an Agent 5 draft using the example request above.
+5. Follow the Agent 1–4 test path to obtain an assessed non-compliant gap. Use the existing mapped-section path when an appropriate mapping exists; otherwise explicitly request a new policy section for the selected active company policy.
 6. Download the draft from the Policy Drafts screen or `GET /api/governance/knowledge-base/drafts/{version_id}/download`. Confirm the approved company policy remains unchanged and that the draft includes the proposed amendment, action plan and source citation.
 7. Submit and approve the Agent 5 version through Agent 6. Confirm a second company KB review appears. Edit the draft and effective date in **Approvals**, then start and approve it using a different reviewer identity. Confirm the approved canonical DOCX remains unchanged before the scheduled effective date.
 8. After the effective date, confirm the scheduler promotes the staged DOCX, archives the previous canonical file under `knowledge-base/policies/archive/`, and Agent 3 indexes the updated company policy. Do not call `POST /api/governance/publish` for the original Agent 5 draft.
@@ -263,7 +271,7 @@ Issue types include `MISSING`, `CORRUPTED`, `MODIFIED`, `SOURCE_UNAVAILABLE`, an
    The bundled `AeroComply_Airline_Compliance_Policy_v1_APPROVED.md` and demo registers are test-only fixtures, not an actual carrier policy.
 4. **Exercise Agent 1 immediately:** call `POST /api/crawl/trigger` for `DGCA`, `CERT-IN`, and `IATA`; check `not_supported`, `total_processed`, and each result. DGCA and CERT-In should ingest public documents; IATA should report `NO_PUBLIC_DOCUMENTS` because its circulars are member-restricted. A `FAILED` result must not be counted as processed. BCAS/ICAO/DPDP remain unsupported. Or register a reachable official source with `POST /api/ingest` and `wait=true`; verify documents, obligations and audit logs.
 5. **Verify Agents 2–4:** inspect extraction output; if not automatically run, call extraction, mapping, then gap analysis in order. Check `GET /api/mapping/impact/{doc_code}` and `GET /api/gaps/{document_id}`. Validate Azure deployment configuration before treating an extraction failure as an agent logic failure.
-6. **Verify Agent 5:** choose an obligation with an identified gap and a mapped active policy; post to `/api/policy-drafts/{document_id}` with its `obligation_id` and an ISO `effective_date`. Confirm response `version_status: DRAFT`, source citations, and corresponding Agent 7 version. If prerequisites fail, resolve the returned 404/409 rather than bypassing them. Impact analysis is an additional workflow at `/api/impact-analysis/{document_id}`, not Agent 5 policy drafting.
+6. **Verify Agent 5:** choose an obligation with an identified gap. For a mapped active policy section, post its `obligation_id` and ISO `effective_date` to `/api/policy-drafts/{document_id}`. To propose a new section, also send `new_policy_section: true` and an active company `policy_doc_code`. Confirm response `version_status: DRAFT`, source citations, the staged DOCX, and the corresponding Agent 7 version. Impact analysis is an additional workflow at `/api/impact-analysis/{document_id}`, not Agent 5 policy drafting.
 7. **Review through Agents 6–7:** approve the first `KNOWLEDGE_VERSION` review. Confirm the system creates an editable company KB draft and a second review. Use a distinct authorized reviewer for that second review, verify the future effective date, and approve it. The scheduler publishes on that date, archives the prior DOCX, and re-indexes the company policy. Direct publication of the original Agent 5 version is rejected.
    To make the baseline company policy available to Copilot, open the UI's `/drafts` page, select the indexed policy, import it, review the displayed text, submit it to Agent 6, start the officer review, approve with remarks, and publish via Agent 7. This approval UI uses demo identity headers; replace them with authenticated identities before production.
 8. **Test Agent 8 last:** call `/api/copilot/search` to verify eligible evidence is indexed, then `/api/copilot/chat`. Try an unrelated or unsupported question and a question with no matching published evidence; chat should return the no-evidence message. Search with no matches should return `{results: []}`.

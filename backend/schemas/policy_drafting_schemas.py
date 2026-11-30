@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class PolicyDraftRequest(BaseModel):
     obligation_id: int = Field(gt=0)
     policy_doc_code: str | None = Field(default=None, min_length=1, max_length=100)
+    new_policy_section: bool = False
     effective_date: date
     expiry_date: date | None = None
 

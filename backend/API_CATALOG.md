@@ -119,9 +119,9 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 
 ### `POST /api/policy-drafts/{document_id}` - Generate Policy Draft
 - **Path/query/header parameters:** path `document_id` (integer, required)
-- **Request body:** required application/json PolicyDraftRequest (obligation_id*: integer; policy_doc_code: string | null; effective_date*: date; expiry_date: date | null)
+- **Request body:** required application/json PolicyDraftRequest (obligation_id*: integer; policy_doc_code: string | null; new_policy_section: boolean, default false; effective_date*: date; expiry_date: date | null)
 - **Responses:** 201 application/json PolicyDraftOut (version_id*: integer; version*: string; version_status*: string; policy_doc_code*: string; policy_title*: string; source_document_id*: integer; obligation_id*: integer; clause_ref: string | null; effective_date*: date; content*: object; sources*: array[object]; next_steps*: array[string]); 404/409/422/502 errors
-- Requires an active mapped policy and a non-compliant Agent 4 gap. The response is a draft knowledge version requiring Agent 6 approval and Agent 7 publication.
+- Requires a non-compliant Agent 4 gap. By default, an active mapped policy section is required; set `new_policy_section=true` with an active `policy_doc_code` to propose a new section from the regulation and gap without asserting a mapping. The response is a draft knowledge version requiring Agent 6 approval and Agent 7 publication.
 
 ## Supplemental - Impact Analysis
 
