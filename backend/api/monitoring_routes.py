@@ -1,10 +1,11 @@
 """Agent 1 routes. Paths are unchanged from the original Agent 1 service, so the frontend keeps working."""
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,11 +20,18 @@ from repositories import AuditRepository, DocumentRepository, ObligationReposito
 from schemas import (AuditLogList, AuditLogOut, CrawlResponse, CrawlTriggerRequest, DocumentDeleteResponse,
                      DocumentList, DocumentObligations, DocumentOut, HealthResponse, IngestRequest, IngestResponse,
                      ObligationOut, ScanResult, SimulateDeleteRequest)
+from services.document_types import DocumentParseError
+from services.source_fetcher import FetchedFile
 from agents.regulatory_crawler import run_regulatory_crawl
 from settings import Settings, get_settings
 
 router = APIRouter(prefix="/api", tags=["Agent 1 - Regulatory Monitoring"])
 DEMO_SOURCES = Path(__file__).resolve().parents[1] / "sample_data" / "demo_sources"
+
+
+def upload_doc_code(regulator: str, title: str) -> str:
+    clean = re.sub(r"[^A-Z0-9]+", "_", f"{regulator}_{title}".upper()).strip("_")[:90]
+    return f"UPLOAD_{clean or 'REGULATORY_DOCUMENT'}"[:100]
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -106,6 +114,70 @@ async def ingest_document(payload: IngestRequest,
         pipeline.schedule(result.document_id, reason=result.event)
         resp.extraction_scheduled = True
     return resp
+
+
+@router.post(
+    "/demo/upload-regulation",
+    response_model=IngestResponse,
+    status_code=201,
+    responses={
+        404: {"description": "Demo endpoints are disabled"},
+        413: {"description": "Uploaded file exceeds the configured size limit"},
+        415: {"description": "Unsupported regulatory document format"},
+    },
+)
+async def upload_regulation(
+    file: UploadFile = File(...),
+    regulator: str = Form(...),
+    title: str | None = Form(None),
+    agent: RegulatoryMonitoringAgent = Depends(get_monitoring_agent),
+    settings: Settings = Depends(get_settings),
+):
+    """Store a manually uploaded regulatory document; Demo Mode runs Agents 2-4 sequentially."""
+    if not settings.demo_endpoints_enabled:
+        raise HTTPException(404, "Demo endpoints are disabled")
+
+    regulator = regulator.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .&()/-]{1,49}", regulator):
+        raise HTTPException(422, "Enter a regulator name between 2 and 50 characters.")
+
+    uploaded_name = PurePosixPath((file.filename or "").replace("\\", "/")).name
+    if not uploaded_name or len(uploaded_name) > 255:
+        raise HTTPException(422, "Choose a file with a valid filename.")
+
+    try:
+        data = await file.read(settings.source_max_bytes + 1)
+        content_type = file.content_type
+    finally:
+        await file.close()
+    if not data:
+        raise HTTPException(422, "The uploaded file is empty.")
+    if len(data) > settings.source_max_bytes:
+        raise HTTPException(413, f"File exceeds the {settings.source_max_bytes}-byte upload limit.")
+
+    try:
+        document_format = agent.parsers.detect_format(uploaded_name, data)
+    except DocumentParseError as exc:
+        raise HTTPException(415, str(exc)) from exc
+
+    document_title = (title or "").strip() or PurePosixPath(uploaded_name).stem
+    if len(document_title) > 500:
+        raise HTTPException(422, "Title must be 500 characters or fewer.")
+    doc_code = upload_doc_code(regulator, document_title)
+    filename = f"{doc_code}.{document_format}"
+    source_url = f"manual-upload://{doc_code}"
+    payload = IngestRequest(
+        doc_code=doc_code,
+        filename=filename,
+        regulator=regulator,
+        title=document_title,
+        source_url=source_url,
+    )
+    result = await agent.ingest_fetched(payload, FetchedFile(data, content_type, source_url))
+    return IngestResponse(
+        **result.model_dump(),
+        message="Regulatory file stored. Demo Mode can now run Agents 2-4 in sequence.",
+    )
 
 
 @router.post("/crawl/trigger", response_model=CrawlResponse)

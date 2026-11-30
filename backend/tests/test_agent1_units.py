@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from agents.regulatory_monitoring_agent import (
@@ -126,3 +128,104 @@ def test_permanent_document_delete_route_is_registered():
 
     operation = app.openapi()["paths"]["/api/documents/{doc_code}"]
     assert "delete" in operation
+
+
+def _override_demo_upload_dependencies(monkeypatch, agent, settings):
+    from api.dependencies import get_monitoring_agent
+    from main import app
+    from settings import get_settings
+
+    monkeypatch.setitem(app.dependency_overrides, get_monitoring_agent, lambda: agent)
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+    return app
+
+
+def test_demo_upload_stores_supported_file_and_returns_document_metadata(monkeypatch):
+    from schemas.monitoring_schemas import IngestResult
+
+    class Agent:
+        parsers = ParserFactory()
+
+        async def ingest_fetched(self, payload, fetched):
+            self.payload = payload
+            self.fetched = fetched
+            return IngestResult(
+                document_id=41,
+                doc_code=payload.doc_code,
+                event="NEW_DOC",
+                changed=True,
+                sha256_hash=hashlib.sha256(fetched.data).hexdigest(),
+                version_tag="v1.0",
+                blob_path=payload.filename,
+                format="pdf",
+            )
+
+    agent = Agent()
+    app = _override_demo_upload_dependencies(monkeypatch, agent, Settings(demo_endpoints_enabled=True))
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/api/demo/upload-regulation",
+                data={"regulator": "DGCA", "title": "Sample Regulation"},
+                files={"file": ("sample.pdf", b"%PDF-1.4 sample", "application/pdf")},
+            )
+        assert response.status_code == 201, response.text
+        assert response.json()["document_id"] == 41
+        assert response.json()["doc_code"] == "UPLOAD_DGCA_SAMPLE_REGULATION"
+        assert response.json()["extraction"] is None
+        assert agent.payload.source_url == "manual-upload://UPLOAD_DGCA_SAMPLE_REGULATION"
+        assert agent.payload.filename == "UPLOAD_DGCA_SAMPLE_REGULATION.pdf"
+        assert agent.fetched.data == b"%PDF-1.4 sample"
+
+    asyncio.run(scenario())
+
+
+def test_demo_upload_rejects_files_over_configured_limit(monkeypatch):
+    class Agent:
+        parsers = ParserFactory()
+        called = False
+
+        async def ingest_fetched(self, _payload, _fetched):
+            self.called = True
+            raise AssertionError("Oversized upload must not be ingested")
+
+    agent = Agent()
+    app = _override_demo_upload_dependencies(
+        monkeypatch, agent, Settings(demo_endpoints_enabled=True, source_max_bytes=8),
+    )
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/api/demo/upload-regulation",
+                data={"regulator": "DGCA"},
+                files={"file": ("sample.pdf", b"%PDF-1.4 too large", "application/pdf")},
+            )
+        assert response.status_code == 413
+        assert not agent.called
+
+    asyncio.run(scenario())
+
+
+def test_demo_upload_endpoint_respects_demo_mode_setting(monkeypatch):
+    class Agent:
+        parsers = ParserFactory()
+
+        async def ingest_fetched(self, _payload, _fetched):
+            raise AssertionError("Disabled demo upload must not be ingested")
+
+    app = _override_demo_upload_dependencies(
+        monkeypatch, Agent(), Settings(demo_endpoints_enabled=False),
+    )
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/api/demo/upload-regulation",
+                data={"regulator": "DGCA"},
+                files={"file": ("sample.pdf", b"%PDF-1.4 sample", "application/pdf")},
+            )
+        assert response.status_code == 404
+
+    asyncio.run(scenario())

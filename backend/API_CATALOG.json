@@ -233,6 +233,55 @@
     },
     {
       "group": "Agent 1 - Regulatory Monitoring",
+      "path": "/api/demo/upload-regulation",
+      "method": "POST",
+      "summary": "Upload Regulatory File",
+      "operation_id": "upload_regulation_api_demo_upload_regulation_post",
+      "parameters": [],
+      "request_body": {
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "$ref": "#/components/schemas/Body_upload_regulation_api_demo_upload_regulation_post"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestResponse"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Demo endpoints are disabled"
+        },
+        "413": {
+          "description": "Uploaded file exceeds the configured size limit"
+        },
+        "415": {
+          "description": "Unsupported regulatory document format"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "Agent 1 - Regulatory Monitoring",
       "path": "/api/crawl/trigger",
       "method": "POST",
       "summary": "Trigger Crawl",
@@ -6311,6 +6360,36 @@
         "section_count"
       ],
       "title": "ImportablePolicyOut"
+    },
+    "Body_upload_regulation_api_demo_upload_regulation_post": {
+      "properties": {
+        "file": {
+          "type": "string",
+          "contentMediaType": "application/octet-stream",
+          "title": "File"
+        },
+        "regulator": {
+          "type": "string",
+          "title": "Regulator"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        }
+      },
+      "type": "object",
+      "required": [
+        "file",
+        "regulator"
+      ],
+      "title": "Body_upload_regulation_api_demo_upload_regulation_post"
     },
     "IngestRequest": {
       "properties": {

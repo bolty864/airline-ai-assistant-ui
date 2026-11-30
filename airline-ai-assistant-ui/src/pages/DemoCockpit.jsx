@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader, KpiCard, Panel, StatusChip, LoadState } from '../components/common.jsx';
 import { pendingAssets, useWorkspace } from '../data/WorkspaceContext.jsx';
@@ -13,6 +13,13 @@ const STEPS = [
   'Map obligations to policies and controls',
   'Run gap analysis',
   'Save a policy draft',
+];
+
+const UPLOAD_STEPS = [
+  'Store regulatory file with Agent 1',
+  'Extract obligations with Agent 2',
+  'Map obligations with Agent 3',
+  'Assess compliance gaps with Agent 4',
 ];
 
 function isOfficialCertIn(document) {
@@ -54,8 +61,17 @@ export default function DemoCockpit() {
   const [phase, setPhase] = useState('');
   const [message, setMessage] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploadRegulator, setUploadRegulator] = useState('DGCA');
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadRunning, setUploadRunning] = useState(false);
+  const [uploadStep, setUploadStep] = useState(0);
+  const [uploadPhase, setUploadPhase] = useState('');
+  const [uploadMessage, setUploadMessage] = useState(null);
+  const [uploadSummary, setUploadSummary] = useState(null);
 
   const runLiveWorkflow = async () => {
+    setUploadMessage(null);
     setRunning(true);
     setStep(0);
     setPhase('');
@@ -205,6 +221,79 @@ export default function DemoCockpit() {
     }
   };
 
+  const runUploadedWorkflow = async () => {
+    if (!uploadFile || !uploadRegulator.trim()) return;
+    setUploadRunning(true);
+    setUploadStep(0);
+    setUploadPhase('');
+    setUploadMessage(null);
+    setUploadSummary(null);
+    let uploaded = null;
+    const startUploadStep = (index) => {
+      setUploadStep(index + 1);
+      setUploadPhase(UPLOAD_STEPS[index]);
+    };
+
+    try {
+      startUploadStep(0);
+      uploaded = await api.uploadRegulatoryFile(uploadFile, uploadRegulator, uploadTitle);
+
+      startUploadStep(1);
+      const extraction = await api.extractObligationsSync(uploaded.document_id, true);
+      const obligationData = await api.documentObligations(uploaded.doc_code);
+      const obligations = obligationData.obligations?.length ?? extraction.obligations_extracted ?? 0;
+      if (obligations === 0) {
+        throw new Error(`Agent 2 returned ${extraction.status} with no obligations to map.`);
+      }
+
+      startUploadStep(2);
+      await api.mapDocument(uploaded.doc_code);
+      const impacts = await api.mappingImpact(uploaded.doc_code);
+      const mapped = impacts.filter((item) =>
+        (item.policies?.length ?? 0) + (item.controls?.length ?? 0) + (item.systems?.length ?? 0) > 0,
+      ).length;
+
+      startUploadStep(3);
+      const analysis = await api.analyzeGaps(uploaded.document_id, true);
+      const report = analysis.assessments ? analysis : await api.gaps(uploaded.document_id);
+      const gaps = (report.assessments ?? []).filter((item) =>
+        !['no gap', 'compliant'].includes((item.gap_type ?? '').trim().toLowerCase()),
+      ).length;
+      const result = {
+        title: uploadTitle.trim() || uploadFile.name,
+        docCode: uploaded.doc_code,
+        documentId: uploaded.document_id,
+        obligations,
+        mapped,
+        gaps,
+      };
+      setUploadSummary(result);
+      setUploadMessage({
+        severity: report.status === 'PENDING_MAPPING' ? 'warning' : 'success',
+        text: report.status === 'PENDING_MAPPING'
+          ? 'Agents 1–4 ran, but some mappings are still pending. Review the document and rerun gap analysis after mapping completes.'
+          : 'Agents 1–4 completed in sequence. Policy drafting and approval remain separate steps.',
+      });
+      setUploadFile(null);
+      setUploadTitle('');
+    } catch (error) {
+      if (uploaded) {
+        setUploadSummary({
+          title: uploadTitle.trim() || uploadFile.name,
+          docCode: uploaded.doc_code,
+          documentId: uploaded.document_id,
+        });
+      }
+      setUploadMessage({
+        severity: 'error',
+        text: `${uploaded ? `Document ${uploaded.doc_code} was stored, but processing stopped: ` : ''}${error.message || 'The upload workflow failed.'}`,
+      });
+    } finally {
+      ws.reload();
+      setUploadRunning(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -212,11 +301,78 @@ export default function DemoCockpit() {
         title="Executive cockpit"
         subtitle="Run a real CERT-In → company policy → obligations → mappings → gap → draft workflow"
         actions={
-          <Button variant="contained" onClick={runLiveWorkflow} disabled={running || ws.loading}>
+          <Button variant="contained" onClick={runLiveWorkflow} disabled={running || uploadRunning || ws.loading}>
             {running ? 'Running agents…' : 'Play live workflow'}
           </Button>
         }
       />
+
+      <Box sx={{ mb: 2 }}>
+        <Panel title="Upload a regulatory file">
+          <Stack spacing={1.5}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }}>
+              <Button component="label" variant="outlined" disabled={running || uploadRunning}>
+                {uploadFile?.name ?? 'Choose PDF, DOCX, or HTML'}
+                <input
+                  hidden
+                  type="file"
+                  accept=".pdf,.docx,.html,.htm,.xhtml"
+                  onChange={(event) => {
+                    setUploadFile(event.target.files?.[0] ?? null);
+                    setUploadMessage(null);
+                    setUploadSummary(null);
+                  }}
+                />
+              </Button>
+              <TextField
+                size="small"
+                label="Regulator"
+                value={uploadRegulator}
+                onChange={(event) => setUploadRegulator(event.target.value)}
+                disabled={running || uploadRunning}
+                sx={{ minWidth: { md: 180 } }}
+              />
+              <TextField
+                size="small"
+                label="Document title (optional)"
+                value={uploadTitle}
+                onChange={(event) => setUploadTitle(event.target.value)}
+                disabled={running || uploadRunning}
+                fullWidth
+              />
+              <Button
+                variant="contained"
+                onClick={runUploadedWorkflow}
+                disabled={running || uploadRunning || ws.loading || !uploadFile || !uploadRegulator.trim()}
+              >
+                {uploadRunning ? 'Running agents…' : 'Upload and run Agents 1–4'}
+              </Button>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
+              Files are stored in the regulatory repository, then Agents 2, 3, and 4 run in sequence.
+              Keep your original file; manual uploads cannot be restored automatically from a regulator website.
+            </Typography>
+            {uploadRunning && (
+              <Alert severity="info">
+                {uploadPhase}
+                <LinearProgress variant="determinate" value={(uploadStep / UPLOAD_STEPS.length) * 100} sx={{ mt: 1 }} />
+              </Alert>
+            )}
+            {uploadMessage && <Alert severity={uploadMessage.severity}>{uploadMessage.text}</Alert>}
+            {uploadSummary && (
+              <Alert severity="info">
+                {uploadSummary.title} ({uploadSummary.docCode})
+                {uploadSummary.obligations != null && (
+                  <> · {uploadSummary.obligations} obligations · {uploadSummary.mapped} mapped · {uploadSummary.gaps} gaps</>
+                )}
+                <Button size="small" sx={{ ml: 1 }} onClick={() => navigate('/regulations')}>
+                  Open regulations
+                </Button>
+              </Alert>
+            )}
+          </Stack>
+        </Panel>
+      </Box>
 
       {message && <Alert severity={message.severity} sx={{ mb: 2 }}>{message.text}</Alert>}
       {running && (

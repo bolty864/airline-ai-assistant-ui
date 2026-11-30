@@ -35,6 +35,12 @@ JSON catalog: [`API_CATALOG.json`](./API_CATALOG.json).
 - **Request body:** required application/json IngestRequest (doc_code*: string; filename*: string; regulator*: string; title*: string; source_url*: string; wait: boolean)
 - **Responses:** 200 application/json IngestResponse (document_id*: integer; doc_code*: string; event*: string; changed*: boolean; sha256_hash*: string; version_tag*: string | null; blob_path*: string; format*: string; message*: string; extraction: ExtractionSummary | null; extraction_scheduled: boolean); 422 application/json HTTPValidationError (detail: array[ValidationError])
 
+### `POST /api/demo/upload-regulation` - Upload Regulatory File
+- **Path/query/header parameters:** none
+- **Request body:** required multipart/form-data with `file` (PDF, DOCX, or HTML; limited by `SOURCE_MAX_BYTES`), `regulator`, and optional `title`
+- **Responses:** 201 application/json IngestResponse; 404 when demo endpoints are disabled; 413 when the file exceeds the configured limit; 415 for unsupported file types; 422 for invalid form data
+- Stores the file through Agent 1. The Demo Mode UI then runs Agents 2–4 sequentially; manual uploads do not have a regulator URL for watchdog restoration.
+
 ### `POST /api/crawl/trigger` - Trigger Crawl
 - **Path/query/header parameters:** none
 - **Request body:** required application/json CrawlTriggerRequest (regulators: array[string]; max_items: integer)

@@ -70,7 +70,12 @@ curl "localhost:8000/api/audit-logs?doc_code=DGCA_CAR_API_Retention"
 | APScheduler job | asyncio loop with a scan lock | No overlapping scans with `/api/watchdog/scan` |
 
 Endpoints are unchanged: `/api/health`, `/api/documents`, `/api/documents/{doc_code}/obligations`, `/api/audit-logs`,
-`/api/ingest` (+ optional `"wait": true`), `/api/crawl/trigger`, `/api/demo/simulate-delete`, `/api/watchdog/scan`.
+`/api/ingest` (+ optional `"wait": true`), `/api/demo/upload-regulation` (multipart upload), `/api/crawl/trigger`,
+`/api/demo/simulate-delete`, `/api/watchdog/scan`.
+
+The Demo Mode page accepts PDF, DOCX, and HTML regulatory files. After Agent 1 stores the file, the page runs
+Agents 2–4 in sequence and reports obligations, mappings, and gaps. Uploads are manually sourced; keep the original
+file because the watchdog cannot restore one from a regulator URL.
 Audit events: `NEW_DOC`, `DOC_UPDATED`, `DOC_UNCHANGED`, `MISSING_DETECTED`, `SELF_HEALED`, `HEAL_FAILED`, `DEMO_BLOB_DELETED`.
 
 The DGCA crawler needs Playwright (`pip install playwright && playwright install chromium`). Without it, the crawl

@@ -61,6 +61,7 @@ Provider API failures return HTTP 502 (`ai_deployment_not_found` for a missing A
 | `DELETE /api/documents/{doc_code}` | Path: `doc_code` | Permanently deletes the regulatory document and blob; database cascades remove linked obligations, mappings and gap assessments. The audit event is retained. |
 | `GET /api/audit-logs` | Query: `limit` (1–200, default 20), `doc_code?` | `{logs[]}` with event type, document code, details and timestamp |
 | `POST /api/ingest` | JSON: `doc_code`, `filename`, `regulator`, `title`, `source_url`, `wait` (default false) | Registered/updated/unchanged event, document ID, content hash and format. `wait=true` returns extraction results after pipeline execution; otherwise extraction is scheduled. |
+| `POST /api/demo/upload-regulation` | Multipart: `file`, `regulator`, optional `title` | Stores a PDF, DOCX, or HTML regulatory file (limited by `SOURCE_MAX_BYTES`). Demo Mode then runs Agents 2–4 sequentially. Returns the same ingest metadata as `/api/ingest`. Requires `DEMO_ENDPOINTS_ENABLED=true`; manual uploads cannot be restored automatically from a regulator URL. |
 | `POST /api/crawl/trigger` | JSON: `regulators[]` (default all six named regulators), `max_items` (1–20, default 2) | Crawl targets, unsupported regulators, processed count and per-regulator ingest results; DGCA/CERT-In ingest public regulatory sources; IATA reports that no public circular is available rather than ingesting news |
 | `POST /api/watchdog/scan` | None | Integrity scan counts and per-document heal actions |
 | `POST /api/demo/simulate-delete` | JSON: `doc_code` | Deletes only the demo blob; it deliberately retains the database document record so Agent 1's watchdog can restore the blob. Use `DELETE /api/documents/{doc_code}` for permanent deletion. |
@@ -79,6 +80,15 @@ Example ingest:
 ```
 
 `source_url` must be reachable and satisfy the configured source-host policy. The hidden `/api/demo/sources/{filename}` route is for offline development, not an OpenAPI endpoint.
+
+Upload a local regulatory file from Demo Mode (the page runs extraction, mapping, and gap analysis after storage):
+
+```bash
+curl -X POST "http://localhost:8000/api/demo/upload-regulation" \
+  -F "regulator=DGCA" \
+  -F "title=Passenger Safety Regulation" \
+  -F "file=@./regulation.pdf"
+```
 
 Trigger a crawl immediately (the periodic job is delayed by its configured interval):
 

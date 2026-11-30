@@ -20,14 +20,15 @@ function toMessage(data, res) {
 
 async function request(path, { method = 'GET', body, headers } = {}) {
   let res;
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
   } catch {
     throw new ApiError(0, 'network_error', `Cannot reach the API at ${BASE}`);
@@ -85,6 +86,13 @@ export const api = {
   watchdogScan: () => request('/api/watchdog/scan', { method: 'POST' }),
   simulateDelete: (docCode) => request('/api/demo/simulate-delete', { method: 'POST', body: { doc_code: docCode } }),
   ingest: (payload) => request('/api/ingest', { method: 'POST', body: payload }),
+  uploadRegulatoryFile: (file, regulator, title) => {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('regulator', regulator);
+    if (title?.trim()) body.append('title', title.trim());
+    return request('/api/demo/upload-regulation', { method: 'POST', body });
+  },
   triggerCrawl: (regulators, maxItems = 5) =>
     request('/api/crawl/trigger', { method: 'POST', body: { regulators, max_items: maxItems } }),
 
